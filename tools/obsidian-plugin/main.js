@@ -7,6 +7,7 @@ const path = require("path");
 const DEFAULT_SETTINGS = {
   repoPath: "",
   nodePath: "node",
+  previewPort: 8111,
   keepBranchOnPublish: false,
   pushPreviewBranch: true
 };
@@ -324,6 +325,7 @@ class EleventyPublishModal extends Modal {
       const noteAbsPath = path.join(vaultBasePath, this.file.path);
       const scriptPath = path.join(repoPath, "scripts", "publish-from-obsidian.mjs");
       const nodeBin = (this.plugin.settings.nodePath || "node").trim() || "node";
+      const previewPort = Number(this.plugin.settings.previewPort) || 8111;
 
       const args = [
         scriptPath,
@@ -335,6 +337,8 @@ class EleventyPublishModal extends Modal {
         repoPath,
         "--vault",
         vaultBasePath,
+        "--port",
+        String(previewPort),
         "--json"
       ];
 
@@ -404,7 +408,7 @@ class EleventyPublishModal extends Modal {
 
       const links = [];
       if (parsed.previewUrl && !parsed.dryRun && mode === "preview") {
-        links.push({ label: "Open local preview (localhost:8080)", url: parsed.previewUrl });
+        links.push({ label: `Open local preview (localhost:${previewPort})`, url: parsed.previewUrl });
       }
       if (parsed.compareUrl && !parsed.dryRun) {
         links.push({ label: "View branch diff on GitHub", url: parsed.compareUrl });
@@ -472,6 +476,22 @@ class EleventyPublisherSettingTab extends PluginSettingTab {
           .onChange(async (val) => {
             this.plugin.settings.nodePath = val.trim() || "node";
             await this.plugin.saveSettings();
+          });
+      });
+
+    new Setting(containerEl)
+      .setName("Local preview port")
+      .setDesc("Port used by Eleventy dev server during Preview (default 8111).")
+      .addText((text) => {
+        text
+          .setPlaceholder("8111")
+          .setValue(String(this.plugin.settings.previewPort || 8111))
+          .onChange(async (val) => {
+            const parsedPort = Number(val.trim());
+            if (Number.isInteger(parsedPort) && parsedPort >= 1024 && parsedPort <= 65535) {
+              this.plugin.settings.previewPort = parsedPort;
+              await this.plugin.saveSettings();
+            }
           });
       });
 

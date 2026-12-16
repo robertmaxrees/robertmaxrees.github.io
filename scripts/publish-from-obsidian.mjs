@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import fs from "node:fs";
+import http from "node:http";
 import net from "node:net";
 import path from "node:path";
 import { execFileSync, spawn } from "node:child_process";
@@ -33,7 +34,7 @@ const STRIPPED_FRONTMATTER_KEYS = new Set([
 
 const REPO_GITHUB_BASE = "https://github.com/robertmaxrees/robertmaxrees.github.io";
 const SITE_BASE_URL = "https://www.robertmaxrees.com";
-const LOCAL_PREVIEW_PORT = 8080;
+const DEFAULT_PREVIEW_PORT = 8111;
 
 /**
  * Format today's local date as YYYY-MM-DD.
@@ -885,14 +886,72 @@ function isLocalPortOpen(port, host = "127.0.0.1") {
 }
 
 /**
+ * Verify whether a listening port is serving this Eleventy site.
+ * Throws if another application is already occupying the port.
+ * @param {number} port
+ * @param {string} host
+ * @returns {Promise<boolean>}
+ */
+async function isEleventyServerRunning(port, host = "127.0.0.1") {
+  const open = await isLocalPortOpen(port, host);
+  if (!open) {
+    return false;
+  }
+
+  const probe = await new Promise((resolve) => {
+    const req = http.get(
+      {
+        host,
+        port,
+        path: "/",
+        timeout: 1000
+      },
+      (res) => {
+        let body = "";
+        res.setEncoding("utf8");
+        res.on("data", (chunk) => {
+          if (body.length < 8192) {
+            body += chunk;
+          }
+        });
+        res.on("end", () => {
+          resolve({
+            ok: res.statusCode === 200 && body.includes("Robert Max Rees")
+          });
+        });
+      }
+    );
+
+    req.on("timeout", () => {
+      req.destroy();
+      resolve({ ok: false });
+    });
+
+    req.on("error", () => {
+      resolve({ ok: false });
+    });
+  });
+
+  if (!probe.ok) {
+    throw new Error(
+      `Port ${port} is already in use by another application (not this Eleventy site). Stop that process or configure a different Preview Port in Eleventy Publisher settings (or --port).`
+    );
+  }
+
+  return true;
+}
+
+/**
  * Launch a new Command Prompt window running the local Eleventy dev server.
  * @param {string} repoDir
+ * @param {number} previewPort
  */
-function launchEleventyPreviewTerminal(repoDir) {
+function launchEleventyPreviewTerminal(repoDir, previewPort) {
+  const serveCommand = `npx @11ty/eleventy --watch --serve --port=${previewPort}`;
   if (process.platform === "win32") {
     const child = spawn(
       "cmd.exe",
-      ["/c", "start", "Eleventy Preview", "/D", repoDir, "cmd.exe", "/k", "npm start"],
+      ["/c", "start", "Eleventy Preview", "/D", repoDir, "cmd.exe", "/k", serveCommand],
       {
         cwd: repoDir,
         detached: true,
@@ -904,7 +963,7 @@ function launchEleventyPreviewTerminal(repoDir) {
     return;
   }
 
-  const child = spawn("npm", ["start"], {
+  const child = spawn("npx", ["@11ty/eleventy", "--watch", "--serve", `--port=${previewPort}`], {
     cwd: repoDir,
     detached: true,
     stdio: "ignore"
@@ -926,6 +985,7 @@ async function main() {
       repo: { type: "string", default: defaultRepoDir },
       vault: { type: "string" },
       slug: { type: "string" },
+      port: { type: "string", default: String(DEFAULT_PREVIEW_PORT) },
       "dry-run": { type: "boolean", default: false },
       "no-push": { type: "boolean", default: false },
       "no-launch": { type: "boolean", default: false },
@@ -970,6 +1030,11 @@ async function main() {
     const mode = values.mode.toLowerCase();
     if (mode !== "preview" && mode !== "publish") {
       throw new Error(`Invalid --mode "${values.mode}". Expected "preview" or "publish".`);
+    }
+
+    const previewPort = Number(values.port);
+    if (!Number.isInteger(previewPort) || previewPort < 1024 || previewPort > 65535) {
+      throw new Error(`Invalid --port "${values.port}". Expected an integer between 1024 and 65535.`);
     }
 
     const notePath = path.resolve(values.file);
@@ -1054,7 +1119,7 @@ async function main() {
           branch: postBranch,
           postPath: postRelPath,
           copiedImages,
-          previewUrl: `http://localhost:${LOCAL_PREVIEW_PORT}/posts/${slug}/`,
+          previewUrl: `http://localhost:${previewPort}/posts/${slug}/`,
           publishedUrl: `${SITE_BASE_URL}/posts/${slug}/`,
           compareUrl: `${REPO_GITHUB_BASE}/compare/master...${postBranch}`,
           actionsUrl: `${REPO_GITHUB_BASE}/actions`,
@@ -1136,14 +1201,14 @@ async function main() {
           runGit(repoDir, ["push", "-u", "origin", postBranch]);
         }
 
-        const previewUrl = `http://localhost:${LOCAL_PREVIEW_PORT}/posts/${slug}/`;
+        const previewUrl = `http://localhost:${previewPort}/posts/${slug}/`;
         let serverAlreadyRunning = false;
         let serverLaunched = false;
 
         if (!values["no-launch"]) {
-          serverAlreadyRunning = await isLocalPortOpen(LOCAL_PREVIEW_PORT);
+          serverAlreadyRunning = await isEleventyServerRunning(previewPort);
           if (!serverAlreadyRunning) {
-            launchEleventyPreviewTerminal(repoDir);
+            launchEleventyPreviewTerminal(repoDir, previewPort);
             serverLaunched = true;
           }
         }
