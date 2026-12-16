@@ -10,6 +10,12 @@
     "url": "https://www.robertmaxrees.com/about-me/"
   },
   "items": [{
+      "id": "https://www.robertmaxrees.com/posts/obsidian-publish-test/",
+      "url": "https://www.robertmaxrees.com/posts/obsidian-publish-test/",
+      "title": "Obsidian Publish Test",
+      "content_html": "<p>This is a test for my new Obsidian preview/publish functionality 🤞.</p>\n",
+      "date_published": "2026-12-16T00:00:00Z"
+    },{
       "id": "https://www.robertmaxrees.com/posts/february2025Retrospective/",
       "url": "https://www.robertmaxrees.com/posts/february2025Retrospective/",
       "title": "February 2025 Retrospective",

@@ -5,12 +5,21 @@
 	
 	<link href="https://www.robertmaxrees.com/feed/feed.xml" rel="self"/>
 	<link href="https://www.robertmaxrees.com/"/>
-	<updated>2025-02-27T00:00:00Z</updated>
+	<updated>2026-12-16T00:00:00Z</updated>
 	<id>https://www.robertmaxrees.com/</id>
 	<author>
 		<name>Robert Max Rees II WS CBS</name>
 		<email>robertmaxrees@gmail.com</email>
 	</author>
+	
+	<entry>
+		<title>Obsidian Publish Test</title>
+		<link href="https://www.robertmaxrees.com/posts/obsidian-publish-test/"/>
+		<updated>2026-12-16T00:00:00Z</updated>
+		<id>https://www.robertmaxrees.com/posts/obsidian-publish-test/</id>
+		<content type="html">&lt;p&gt;This is a test for my new Obsidian preview/publish functionality 🤞.&lt;/p&gt;
+</content>
+	</entry>
 	
 	<entry>
 		<title>February 2025 Retrospective</title>
