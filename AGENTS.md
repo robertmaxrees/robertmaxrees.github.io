@@ -6,7 +6,7 @@ This document captures how `robertmaxrees.github.io` is structured, built, deplo
 
 - **Site**: Personal blog/site for Robert Max Rees II (`https://www.robertmaxrees.com/`, configured via `CNAME`).
 - **Stack**: Static site built with Eleventy (`@11ty/eleventy` `^3.1.8`) using native ESM config (`eleventy.config.mjs`), Nunjucks (`.njk`), and Markdown (`.md`) templates, with zero CSS preprocessors or client bundlers.
-- **Deployment**: GitHub Actions workflow `.github/workflows/eleventy_build.yml` triggers on push to `master`. It uses `actions/checkout@v4`, `actions/setup-node@v4` (`22.x`, matching `.nvmrc`), runs `npm ci` and `npm run build`, and deploys `_site/` to `gh-pages` via `peaceiris/actions-gh-pages@v4`.
+- **Deployment**: GitHub Actions workflow `.github/workflows/eleventy_build.yml` triggers on push to `master`. It uses `actions/checkout@v7`, `actions/setup-node@v7` (`22.x`, matching `.nvmrc`), runs `npm ci` and `npm run build`, and deploys `_site/` to `gh-pages` via `peaceiris/actions-gh-pages@v4` using `GITHUB_TOKEN`.
 
 ## Branching Warning
 
@@ -19,8 +19,8 @@ This document captures how `robertmaxrees.github.io` is structured, built, deplo
 Defined in `package.json`:
 
 - `npm run build` - `npx @11ty/eleventy` (outputs static HTML/assets to `_site/`)
-- `npm run serve` - `npx @11ty/eleventy --serve`
-- `npm run start` - `npx @11ty/eleventy --watch --serve`
+- `npm run serve` - `npx @11ty/eleventy --serve --port=8111`
+- `npm run start` - `npx @11ty/eleventy --watch --serve --port=8111`
 - `npm run watch` - `npx @11ty/eleventy --watch`
 - `npm run bench` - `DEBUG=Eleventy:Benchmark* npx @11ty/eleventy`
 - `npm run debug` - `DEBUG=* npx @11ty/eleventy`
@@ -28,7 +28,7 @@ Defined in `package.json`:
 ## Project Structure
 
 - `eleventy.config.mjs` - ESM Eleventy 3 configuration, passthrough copies, plugins, filters, collections, and Markdown setup.
-- `.eleventyignore` - Files excluded from Eleventy processing (`README.md`, `AGENTS.md`).
+- `.eleventyignore` - Files and directories excluded from Eleventy processing (`README.md`, `AGENTS.md`, `scripts/`, `tools/`).
 - `_data/metadata.json` - Global site metadata: `title`, `shortTitle`, `credentials`, `url`, `description`, `feed`, `jsonfeed`, `author`, `nav` items (trailing-slash normalized), and `config` flags (`showDateList`, `showDatePost`).
 - `_includes/layouts/base.njk` - Root HTML shell: `<head>` metadata, OG/Twitter cards, favicons, Google Analytics (`gtag.js` `G-R3ZN0QECHW`), skip link, unified `.site-card` shell with integrated `.site-header` navigation (active state + `aria-current="page"`), `<main id="main-content">`, and `.site-footer`.
 - `_includes/layouts/home.njk` - Wraps `base.njk` (`templateClass: tmpl-home`), renders the home `<h1>` (`shortTitle` + subtle `credentials`, no intro blurb) above `index.njk`.
@@ -41,7 +41,8 @@ Defined in `package.json`:
 - `tags-list.njk` (`/tags/`) & `tags.njk` (`/tags/{{ tag | slugify }}/`) - Tag index with post counts and per-tag post archives.
 - `page-list.njk` - Paginated responsive table of all `collections.all` URLs at `/page-list/`.
 - `about/index.md`, `contact/index.md`, `404.md` - Static content pages using `layouts/page.njk`.
-- `posts/` - Markdown blog posts; `posts/posts.json` automatically tags every file in `posts/` with `"posts"`.
+- `posts/` - Markdown blog posts; `posts/posts.json` sets default `layout: layouts/post.njk` and tags every file in `posts/` with `"posts"`.
+- `scripts/publish-from-obsidian.mjs` & `tools/obsidian-plugin/` - Obsidian-to-blog publishing script and plugin tooling (excluded from Eleventy build).
 - `feed/feed.njk`, `feed/json.njk`, `feed/htaccess.njk`, `sitemap.xml.njk` - Atom feed (`/feed/feed.xml`) and JSON Feed 1.1 (`/feed/feed.json`, including `summary` and `tags`) using `getNewestCollectionItemDate` and `dateToRfc3339`, plus XML sitemap (`/sitemap.xml`).
 - `css/styles.css` - Single CSS-variable-driven responsive stylesheet controlling the entire layout and theme.
 - `img/favicon/` - Favicon and touch icons.
