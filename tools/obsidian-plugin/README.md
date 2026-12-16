@@ -22,7 +22,7 @@ Then in Obsidian:
 2. Click the **upload-cloud** ribbon icon or open the Command Palette and run **Eleventy Publisher: Preview or publish current note to robertmaxrees.com**.
 3. Review or edit `Title`, `Description`, `Date`, `Tags`, `Slug`, and `Draft` in the modal:
    - **Dry Run**: Validates frontmatter, transforms Markdown, verifies all referenced images exist in `attachments/`, and prints the normalized frontmatter without touching git or repo files.
-   - **Preview (Branch + Push)**: Requires a clean repo on `master`. Checks out or creates `post/<slug>`, writes `posts/<slug>.md` and `img/posts/<slug>/*`, runs `npm run build`, commits, pushes `origin post/<slug>`, and switches back to `master`.
+   - **Preview (Local Eleventy)**: Requires a clean repo on `master` (or the same post's `post/<slug>` branch). Checks out or creates `post/<slug>`, writes `posts/<slug>.md` and `img/posts/<slug>/*`, runs `npm run build`, commits, pushes `origin post/<slug>` (unless disabled in settings), stays on `post/<slug>`, and launches a Command Prompt running `npm start` (`http://localhost:8080/posts/<slug>/`).
    - **Publish (Merge to master)**: Requires `Draft` unchecked and a clean repo on `master`. Updates `post/<slug>`, verifies `npm run build`, merges `--no-ff` into `master`, verifies `npm run build` on `master`, pushes `origin master` (triggering GitHub Actions deploy), deletes `post/<slug>`, and marks the Obsidian note with `draft: false`, `published: true`, and `published_url`.
 
 ## CLI Usage
@@ -36,6 +36,7 @@ Useful flags:
 - `--vault <path>` (optional; auto-detected by walking up from `--file` to `.obsidian`)
 - `--dry-run` (validate and inspect without writing repo files or running git)
 - `--no-push` (skip `git fetch`, `git pull`, and `git push`)
+- `--no-launch` (in preview mode, skip opening a new Command Prompt with `npm start`)
 - `--keep-branch` (keep `post/<slug>` after publishing)
 - `--allow-draft` (override `draft: true` check in publish mode)
 - `--slug <custom-slug>`

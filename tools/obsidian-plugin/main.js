@@ -7,7 +7,8 @@ const path = require("path");
 const DEFAULT_SETTINGS = {
   repoPath: "",
   nodePath: "node",
-  keepBranchOnPublish: false
+  keepBranchOnPublish: false,
+  pushPreviewBranch: true
 };
 
 /**
@@ -185,7 +186,7 @@ class EleventyPublishModal extends Modal {
       void this.runAction("preview", true);
     });
 
-    this.previewBtn = actionsEl.createEl("button", { text: "Preview (Branch + Push)" });
+    this.previewBtn = actionsEl.createEl("button", { text: "Preview (Local Eleventy)" });
     this.previewBtn.addEventListener("click", () => {
       void this.runAction("preview", false);
     });
@@ -340,6 +341,9 @@ class EleventyPublishModal extends Modal {
       if (dryRun) {
         args.push("--dry-run");
       }
+      if (mode === "preview" && !dryRun && !this.plugin.settings.pushPreviewBranch) {
+        args.push("--no-push");
+      }
       if (mode === "publish" && this.plugin.settings.keepBranchOnPublish) {
         args.push("--keep-branch");
       }
@@ -399,6 +403,9 @@ class EleventyPublishModal extends Modal {
       }
 
       const links = [];
+      if (parsed.previewUrl && !parsed.dryRun && mode === "preview") {
+        links.push({ label: "Open local preview (localhost:8080)", url: parsed.previewUrl });
+      }
       if (parsed.compareUrl && !parsed.dryRun) {
         links.push({ label: "View branch diff on GitHub", url: parsed.compareUrl });
       }
@@ -466,6 +473,16 @@ class EleventyPublisherSettingTab extends PluginSettingTab {
             this.plugin.settings.nodePath = val.trim() || "node";
             await this.plugin.saveSettings();
           });
+      });
+
+    new Setting(containerEl)
+      .setName("Push preview branch to GitHub")
+      .setDesc("If enabled, Preview commits and pushes post/<slug> to origin as well as starting local Eleventy.")
+      .addToggle((toggle) => {
+        toggle.setValue(this.plugin.settings.pushPreviewBranch).onChange(async (val) => {
+          this.plugin.settings.pushPreviewBranch = val;
+          await this.plugin.saveSettings();
+        });
       });
 
     new Setting(containerEl)

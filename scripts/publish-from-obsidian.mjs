@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 
 import fs from "node:fs";
+import net from "node:net";
 import path from "node:path";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 
@@ -32,6 +33,7 @@ const STRIPPED_FRONTMATTER_KEYS = new Set([
 
 const REPO_GITHUB_BASE = "https://github.com/robertmaxrees/robertmaxrees.github.io";
 const SITE_BASE_URL = "https://www.robertmaxrees.com";
+const LOCAL_PREVIEW_PORT = 8080;
 
 /**
  * Format today's local date as YYYY-MM-DD.
@@ -743,12 +745,13 @@ function writePostAssetsToRepo(repoDir, postRelPath, fullPostContent, images) {
 }
 
 /**
- * Roll back uncommitted post/asset edits and restore master branch on failure.
+ * Roll back uncommitted post/asset edits and restore the starting branch on failure.
  * @param {string} repoDir
  * @param {string[]} createdFiles
  * @param {string | null} newlyCreatedBranch
+ * @param {string} restoreBranch
  */
-function rollbackRepoChanges(repoDir, createdFiles, newlyCreatedBranch) {
+function rollbackRepoChanges(repoDir, createdFiles, newlyCreatedBranch, restoreBranch) {
   try {
     runGit(repoDir, ["reset", "--hard", "HEAD"]);
   } catch {
@@ -768,11 +771,11 @@ function rollbackRepoChanges(repoDir, createdFiles, newlyCreatedBranch) {
 
   try {
     const current = runGit(repoDir, ["rev-parse", "--abbrev-ref", "HEAD"]);
-    if (current !== "master" && gitRefExists(repoDir, "refs/heads/master")) {
-      runGit(repoDir, ["checkout", "master"]);
+    if (current !== restoreBranch && gitRefExists(repoDir, `refs/heads/${restoreBranch}`)) {
+      runGit(repoDir, ["checkout", restoreBranch]);
     }
   } catch {
-    // Best-effort switch back to master.
+    // Best-effort branch restore.
   }
 
   if (newlyCreatedBranch !== null && gitRefExists(repoDir, `refs/heads/${newlyCreatedBranch}`)) {
@@ -850,9 +853,69 @@ function detectVaultRoot(notePath) {
 }
 
 /**
+ * Check whether a local TCP port is already accepting connections.
+ * @param {number} port
+ * @param {string} host
+ * @returns {Promise<boolean>}
+ */
+function isLocalPortOpen(port, host = "127.0.0.1") {
+  return new Promise((resolve) => {
+    const socket = net.createConnection({ port, host });
+    let settled = false;
+
+    const finish = (result) => {
+      if (!settled) {
+        settled = true;
+        socket.destroy();
+        resolve(result);
+      }
+    };
+
+    socket.setTimeout(500);
+    socket.once("connect", () => {
+      finish(true);
+    });
+    socket.once("timeout", () => {
+      finish(false);
+    });
+    socket.once("error", () => {
+      finish(false);
+    });
+  });
+}
+
+/**
+ * Launch a new Command Prompt window running the local Eleventy dev server.
+ * @param {string} repoDir
+ */
+function launchEleventyPreviewTerminal(repoDir) {
+  if (process.platform === "win32") {
+    const child = spawn(
+      "cmd.exe",
+      ["/c", "start", "Eleventy Preview", "/D", repoDir, "cmd.exe", "/k", "npm start"],
+      {
+        cwd: repoDir,
+        detached: true,
+        stdio: "ignore",
+        windowsHide: false
+      }
+    );
+    child.unref();
+    return;
+  }
+
+  const child = spawn("npm", ["start"], {
+    cwd: repoDir,
+    detached: true,
+    stdio: "ignore"
+  });
+  child.unref();
+}
+
+/**
  * Main CLI execution entrypoint.
  */
-function main() {
+async function main() {
   const scriptDir = path.dirname(fileURLToPath(import.meta.url));
   const defaultRepoDir = path.resolve(scriptDir, "..");
 
@@ -865,6 +928,7 @@ function main() {
       slug: { type: "string" },
       "dry-run": { type: "boolean", default: false },
       "no-push": { type: "boolean", default: false },
+      "no-launch": { type: "boolean", default: false },
       "keep-branch": { type: "boolean", default: false },
       "allow-draft": { type: "boolean", default: false },
       json: { type: "boolean", default: false }
@@ -879,6 +943,9 @@ function main() {
       console.log(payload.message);
       if (payload.warnings.length > 0) {
         console.log(`Warnings: ${payload.warnings.join(" | ")}`);
+      }
+      if (payload.previewUrl) {
+        console.log(`Local Preview: ${payload.previewUrl}`);
       }
       if (payload.compareUrl) {
         console.log(`Compare: ${payload.compareUrl}`);
@@ -987,9 +1054,12 @@ function main() {
           branch: postBranch,
           postPath: postRelPath,
           copiedImages,
+          previewUrl: `http://localhost:${LOCAL_PREVIEW_PORT}/posts/${slug}/`,
           publishedUrl: `${SITE_BASE_URL}/posts/${slug}/`,
           compareUrl: `${REPO_GITHUB_BASE}/compare/master...${postBranch}`,
           actionsUrl: `${REPO_GITHUB_BASE}/actions`,
+          serverLaunched: false,
+          serverAlreadyRunning: false,
           warnings,
           previewFrontmatter: frontmatterBlock,
           message: `Dry run succeeded for "${title}" (${postRelPath}, ${copiedImages.length} image(s)).`
@@ -1014,19 +1084,14 @@ function main() {
     const currentBranch = runGit(repoDir, ["rev-parse", "--abbrev-ref", "HEAD"]);
     if (currentBranch !== "master" && currentBranch !== postBranch) {
       throw new Error(
-        `Repository is on branch "${currentBranch}". Switch to clean "master" before publishing or previewing.`
+        `Repository is on branch "${currentBranch}". Switch to clean "master" (or "${postBranch}") before publishing or previewing.`
       );
     }
 
     const noPush = values["no-push"];
-    if (!noPush) {
+    if (!noPush && currentBranch === "master") {
       runGit(repoDir, ["fetch", "origin", "master"]);
-      if (currentBranch !== "master") {
-        runGit(repoDir, ["checkout", "master"]);
-      }
       runGit(repoDir, ["pull", "--ff-only", "origin", "master"]);
-    } else if (currentBranch !== "master") {
-      runGit(repoDir, ["checkout", "master"]);
     }
 
     let createdBranchName = null;
@@ -1070,9 +1135,30 @@ function main() {
         if (!noPush) {
           runGit(repoDir, ["push", "-u", "origin", postBranch]);
         }
-        runGit(repoDir, ["checkout", "master"]);
 
-        const compareUrl = `${REPO_GITHUB_BASE}/compare/master...${postBranch}`;
+        const previewUrl = `http://localhost:${LOCAL_PREVIEW_PORT}/posts/${slug}/`;
+        let serverAlreadyRunning = false;
+        let serverLaunched = false;
+
+        if (!values["no-launch"]) {
+          serverAlreadyRunning = await isLocalPortOpen(LOCAL_PREVIEW_PORT);
+          if (!serverAlreadyRunning) {
+            launchEleventyPreviewTerminal(repoDir);
+            serverLaunched = true;
+          }
+        }
+
+        const serverStatusText = serverLaunched
+          ? `Started local Eleventy server in a new Command Prompt at ${previewUrl}.`
+          : serverAlreadyRunning
+            ? `Local Eleventy server is already running (auto-reloaded at ${previewUrl}).`
+            : `Local server launch skipped (--no-launch).`;
+
+        const branchStatusText = committedPreview
+          ? `Switched to branch "${postBranch}"${noPush ? "" : " and pushed"}.`
+          : `On branch "${postBranch}" (already up to date).`;
+
+        const compareUrl = noPush ? null : `${REPO_GITHUB_BASE}/compare/master...${postBranch}`;
         emit(
           {
             ok: true,
@@ -1082,21 +1168,26 @@ function main() {
             branch: postBranch,
             postPath: postRelPath,
             copiedImages,
+            previewUrl,
             publishedUrl: null,
             compareUrl,
             actionsUrl: null,
+            serverLaunched,
+            serverAlreadyRunning,
             warnings,
-            message: committedPreview
-              ? `Preview pushed on branch "${postBranch}" and returned to master.`
-              : `Preview branch "${postBranch}" already up to date; returned to master.`
+            message: `${branchStatusText} ${serverStatusText}`
           },
           0
         );
         return;
       }
 
-      // Publish mode: merge post/<slug> cleanly into master, verify build, and push.
+      // Publish mode: switch to master, sync with origin, merge post/<slug> cleanly, verify build, and push.
       runGit(repoDir, ["checkout", "master"]);
+      if (!noPush) {
+        runGit(repoDir, ["fetch", "origin", "master"]);
+        runGit(repoDir, ["pull", "--ff-only", "origin", "master"]);
+      }
 
       try {
         runGit(repoDir, ["merge", "--no-ff", postBranch, "-m", `Publish post: ${title}`]);
@@ -1134,9 +1225,12 @@ function main() {
           branch: "master",
           postPath: postRelPath,
           copiedImages,
+          previewUrl: null,
           publishedUrl,
           compareUrl: null,
           actionsUrl: `${REPO_GITHUB_BASE}/actions`,
+          serverLaunched: false,
+          serverAlreadyRunning: false,
           warnings,
           message: noPush
             ? `Merged "${postBranch}" into local master (--no-push skipped remote push).`
@@ -1145,7 +1239,7 @@ function main() {
         0
       );
     } catch (innerErr) {
-      rollbackRepoChanges(repoDir, writtenFiles.createdFiles, createdBranchName);
+      rollbackRepoChanges(repoDir, writtenFiles.createdFiles, createdBranchName, currentBranch);
       throw innerErr;
     }
   } catch (err) {
@@ -1160,4 +1254,4 @@ function main() {
   }
 }
 
-main();
+void main();
