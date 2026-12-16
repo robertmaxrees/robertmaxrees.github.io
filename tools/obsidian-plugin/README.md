@@ -1,0 +1,47 @@
+# Eleventy Publisher (Obsidian Plugin + CLI)
+
+Publishes Markdown notes from an Obsidian vault into this Eleventy repository with frontmatter normalization, local attachment copying, Eleventy build verification, and separate `preview` and `publish` git flows.
+
+## Install into Obsidian
+
+Run from `cmd.exe`, passing the path to your Obsidian vault:
+
+```cmd
+tools\obsidian-plugin\install.cmd "C:\path\to\your\obsidian-vault"
+```
+
+Then in Obsidian:
+1. Open **Settings -> Community plugins** and click **Reload plugins** (or restart Obsidian).
+2. Enable **Eleventy Publisher**.
+3. Open **Settings -> Eleventy Publisher** and set **Site repository path** to your local clone of this repository.
+4. Copy `tools\obsidian-plugin\blog-post-template.md` into your vault's Templates folder if you want a starter note template.
+
+## Usage in Obsidian
+
+1. Open the Markdown post you want to preview or publish.
+2. Click the **upload-cloud** ribbon icon or open the Command Palette and run **Eleventy Publisher: Preview or publish current note to robertmaxrees.com**.
+3. Review or edit `Title`, `Description`, `Date`, `Tags`, `Slug`, and `Draft` in the modal:
+   - **Dry Run**: Validates frontmatter, transforms Markdown, verifies all referenced images exist in `attachments/`, and prints the normalized frontmatter without touching git or repo files.
+   - **Preview (Branch + Push)**: Requires a clean repo on `master`. Checks out or creates `post/<slug>`, writes `posts/<slug>.md` and `img/posts/<slug>/*`, runs `npm run build`, commits, pushes `origin post/<slug>`, and switches back to `master`.
+   - **Publish (Merge to master)**: Requires `Draft` unchecked and a clean repo on `master`. Updates `post/<slug>`, verifies `npm run build`, merges `--no-ff` into `master`, verifies `npm run build` on `master`, pushes `origin master` (triggering GitHub Actions deploy), deletes `post/<slug>`, and marks the Obsidian note with `draft: false`, `published: true`, and `published_url`.
+
+## CLI Usage
+
+```cmd
+node scripts\publish-from-obsidian.mjs --file "C:\path\to\vault\Posts\my-post.md" --mode preview --dry-run
+```
+
+Useful flags:
+- `--mode preview|publish` (default `preview`)
+- `--vault <path>` (optional; auto-detected by walking up from `--file` to `.obsidian`)
+- `--dry-run` (validate and inspect without writing repo files or running git)
+- `--no-push` (skip `git fetch`, `git pull`, and `git push`)
+- `--keep-branch` (keep `post/<slug>` after publishing)
+- `--allow-draft` (override `draft: true` check in publish mode)
+- `--slug <custom-slug>`
+- `--json`
+
+## Troubleshooting
+
+- **Node not found when Obsidian runs the plugin**: Run `where node` in `cmd.exe` and paste the full path (for example `C:\Program Files\nodejs\node.exe`) into **Settings -> Eleventy Publisher -> Node.js executable**.
+- **Dirty working tree / wrong branch**: The script fails fast whenever the repository has uncommitted changes or is not on `master` (or the target `post/<slug>` branch). Commit, stash, or switch to `master` before previewing or publishing.
