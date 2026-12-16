@@ -3,53 +3,78 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Robert Max Rees II WS CBS</title>
+    <title>Search | Robert Max Rees II WS CBS</title>
     <meta name="description" content="It&#39;s about things!.">
     <link rel="stylesheet" href="/css/styles.css">
     <link rel="alternate" href="/feed/feed.xml" type="application/atom+xml" title="Robert Max Rees II WS CBS">
     <link rel="alternate" href="/feed/feed.json" type="application/json" title="Robert Max Rees II WS CBS">
-    <link rel='shortcut icon' type='image/x-icon' href='/img/favicon/favicon.ico' />
+    <link rel="icon" href="/img/favicon/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/img/favicon/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/img/favicon/apple-touch-icon.png">
 
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Robert Max Rees II WS CBS">
     <meta property="og:url" content="https://www.robertmaxrees.com/search/">
-    <meta property="og:title" content="Robert Max Rees II WS CBS">
+    <meta property="og:title" content="Search">
     <meta property="og:description" content="It&#39;s about things!.">
 
-    <meta property="twitter:card" content="summary">
-    <meta property="twitter:url" content="https://www.robertmaxrees.com/search/">
-    <meta property="twitter:title" content="Robert Max Rees II WS CBS">
-    <meta property="twitter:description" content="It&#39;s about things!.">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:url" content="https://www.robertmaxrees.com/search/">
+    <meta name="twitter:title" content="Search">
+    <meta name="twitter:description" content="It&#39;s about things!.">
   </head>
   <body>
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-R3ZN0QECHW"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
+      function gtag() { dataLayer.push(arguments); }
       gtag('js', new Date());
 
       gtag('config', 'G-R3ZN0QECHW');
     </script>
-    <header class="menu">
-        <span class=""><a href="/">home</a> - </span>
-        <span class=""><a href="/posts">posts</a> - </span>
-        <span class=""><a href="/about">about</a> - </span>
-        <span class=""><a href="/contact">contact</a> - </span>
-        <span class=""><a href="/feed/feed.xml">rss</a> - </span>
-        <span class=""><a href="/search">search</a></span>
-    </header>
 
-    <main>
-      
-<div class="tmpl-search">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+
+    <div class="site-shell">
+      <div class="site-card">
+        <header class="site-header">
+          <a class="site-brand" href="/">
+            <span class="brand-mark" aria-hidden="true"></span>
+            <span class="brand-name">Robert Max Rees II</span>
+          </a>
+
+          <nav class="site-nav" aria-label="Primary"><a class="nav-link" href="/">home</a><a class="nav-link" href="/posts/">posts</a><a class="nav-link" href="/about/">about</a><a class="nav-link" href="/contact/">contact</a><a class="nav-link" href="/feed/feed.xml">rss</a><a class="nav-link is-active" href="/search/" aria-current="page">search</a></nav>
+        </header>
+
+        <main id="main-content" class="site-main tmpl-search">
+          <header class="page-header">
   <h1>Search</h1>
+  <p class="page-subtitle">Filter posts by title, tag, or body text.</p>
+</header>
+
+<div class="search-box">
+  <label class="sr-only" for="search">Search posts</label>
   <input type="hidden" id="feed" value="/feed/feed.json" />
-  <input type="text" autocomplete="off" id="search" name="search" placeholder="dotnet" value="" />
-  <ul class="nav" id="results"></ul>
-  <script defer type="text/javascript" src="/js/search.js"></script>
+  <input type="search" autocomplete="off" id="search" name="search" placeholder="Search posts by title, tag, or content..." />
 </div>
 
-    </main>
+<p id="search-status" class="search-status" aria-live="polite"></p>
+<ul class="posts-list posts-list--featured" id="results"></ul>
+<script defer src="/js/search.js"></script>
+
+
+          <footer class="site-footer">
+            <span>&copy; Robert Max Rees II</span>
+            <div class="footer-links">
+              <a href="/tags/">Tags</a>
+              <a href="/feed/feed.xml">RSS</a>
+              <a href="/feed/feed.json">JSON Feed</a>
+            </div>
+          </footer>
+        </main>
+      </div>
+    </div>
   </body>
 </html>

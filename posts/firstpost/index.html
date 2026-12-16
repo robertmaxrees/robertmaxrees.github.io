@@ -3,12 +3,15 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>A site rebuild</title>
+    <title>A site rebuild | Robert Max Rees II WS CBS</title>
     <meta name="description" content="Wherein I give up and finally use a new static site generator">
     <link rel="stylesheet" href="/css/styles.css">
     <link rel="alternate" href="/feed/feed.xml" type="application/atom+xml" title="Robert Max Rees II WS CBS">
     <link rel="alternate" href="/feed/feed.json" type="application/json" title="Robert Max Rees II WS CBS">
-    <link rel='shortcut icon' type='image/x-icon' href='/img/favicon/favicon.ico' />
+    <link rel="icon" href="/img/favicon/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/img/favicon/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/img/favicon/apple-touch-icon.png">
 
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Robert Max Rees II WS CBS">
@@ -16,44 +19,65 @@
     <meta property="og:title" content="A site rebuild">
     <meta property="og:description" content="Wherein I give up and finally use a new static site generator">
 
-    <meta property="twitter:card" content="summary">
-    <meta property="twitter:url" content="https://www.robertmaxrees.com/posts/firstpost/">
-    <meta property="twitter:title" content="A site rebuild">
-    <meta property="twitter:description" content="Wherein I give up and finally use a new static site generator">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:url" content="https://www.robertmaxrees.com/posts/firstpost/">
+    <meta name="twitter:title" content="A site rebuild">
+    <meta name="twitter:description" content="Wherein I give up and finally use a new static site generator">
   </head>
   <body>
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-R3ZN0QECHW"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
+      function gtag() { dataLayer.push(arguments); }
       gtag('js', new Date());
 
       gtag('config', 'G-R3ZN0QECHW');
     </script>
-    <header class="menu">
-        <span class=""><a href="/">home</a> - </span>
-        <span class=""><a href="/posts">posts</a> - </span>
-        <span class=""><a href="/about">about</a> - </span>
-        <span class=""><a href="/contact">contact</a> - </span>
-        <span class=""><a href="/feed/feed.xml">rss</a> - </span>
-        <span class=""><a href="/search">search</a></span>
-    </header>
 
-    <main class="tmpl-post">
-      <h1 class="title">A site rebuild</h1>
-<div class="subtitle">
-<time class="post" datetime="2024-09-09">09 Sep 2024</time>
-<a class="tag" href="/tags/general/" >general</a>
-</div>
-<p>I'm starting my site over.  Again.  Because I want to.</p>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+
+    <div class="site-shell">
+      <div class="site-card">
+        <header class="site-header">
+          <a class="site-brand" href="/">
+            <span class="brand-mark" aria-hidden="true"></span>
+            <span class="brand-name">Robert Max Rees II</span>
+          </a>
+
+          <nav class="site-nav" aria-label="Primary"><a class="nav-link" href="/">home</a><a class="nav-link is-active" href="/posts/" aria-current="page">posts</a><a class="nav-link" href="/about/">about</a><a class="nav-link" href="/contact/">contact</a><a class="nav-link" href="/feed/feed.xml">rss</a><a class="nav-link" href="/search/">search</a></nav>
+        </header>
+
+        <main id="main-content" class="site-main tmpl-post">
+          <article class="prose">
+  <header class="post-header">
+    <h1>A site rebuild</h1>
+    <div class="post-meta"><time class="post-date" datetime="2024-09-09">09 Sep 2024</time><a class="tag" href="/tags/general/">general</a></div>
+  </header>
+
+  <div class="prose-body">
+    <p>I'm starting my site over.  Again.  Because I want to.</p>
 <h2 id="hey-look-a-header" tabindex="-1">Hey look, a header <a class="direct-link" href="#hey-look-a-header" aria-hidden="true">#</a></h2>
 <p>We'll see how this goes.</p>
 
-<hr class="tmpl-post-bottom">
-<ul class="nav"><li class="post-nav-next"><a href="/posts/onhumanleadership/">On Human Leadership ></a></li>
-</ul>
+  </div>
+  <nav class="post-pager" aria-label="Post navigation">
+    <div class="post-pager-prev"></div>
+    <div class="post-pager-next"><a href="/posts/onhumanleadership/">On Human Leadership &rarr;</a></div>
+  </nav>
+</article>
 
-    </main>
+
+          <footer class="site-footer">
+            <span>&copy; Robert Max Rees II</span>
+            <div class="footer-links">
+              <a href="/tags/">Tags</a>
+              <a href="/feed/feed.xml">RSS</a>
+              <a href="/feed/feed.json">JSON Feed</a>
+            </div>
+          </footer>
+        </main>
+      </div>
+    </div>
   </body>
 </html>
