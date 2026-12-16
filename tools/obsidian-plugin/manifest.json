@@ -1,0 +1,10 @@
+{
+  "id": "eleventy-publisher",
+  "name": "Eleventy Publisher",
+  "version": "1.0.0",
+  "minAppVersion": "1.4.0",
+  "description": "Validate frontmatter, copy attachments, preview on a git branch, and publish posts to robertmaxrees.com.",
+  "author": "Robert Max Rees II",
+  "authorUrl": "https://www.robertmaxrees.com/",
+  "isDesktopOnly": true
+}
