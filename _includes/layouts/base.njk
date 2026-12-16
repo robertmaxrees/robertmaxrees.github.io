@@ -3,12 +3,15 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ title or metadata.title }}</title>
+    <title>{% if title %}{{ title }} | {{ metadata.title }}{% else %}{{ metadata.title }}{% endif %}</title>
     <meta name="description" content="{{ description or metadata.description }}">
     <link rel="stylesheet" href="{{ '/css/styles.css' | url }}">
     <link rel="alternate" href="{{ metadata.feed.path | url }}" type="application/atom+xml" title="{{ metadata.title }}">
     <link rel="alternate" href="{{ metadata.jsonfeed.path | url }}" type="application/json" title="{{ metadata.title }}">
-    <link rel='shortcut icon' type='image/x-icon' href='/img/favicon/favicon.ico' />
+    <link rel="icon" href="{{ '/img/favicon/favicon.ico' | url }}" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ '/img/favicon/favicon-32x32.png' | url }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ '/img/favicon/favicon-16x16.png' | url }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ '/img/favicon/apple-touch-icon.png' | url }}">
 
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="{{ metadata.title }}">
@@ -16,29 +19,55 @@
     <meta property="og:title" content="{{ title or metadata.title }}">
     <meta property="og:description" content="{{ description or metadata.description }}">
 
-    <meta property="twitter:card" content="summary">
-    <meta property="twitter:url" content="{{ metadata.url + page.url.slice(1) }}">
-    <meta property="twitter:title" content="{{ title or metadata.title }}">
-    <meta property="twitter:description" content="{{ description or metadata.description }}">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:url" content="{{ metadata.url + page.url.slice(1) }}">
+    <meta name="twitter:title" content="{{ title or metadata.title }}">
+    <meta name="twitter:description" content="{{ description or metadata.description }}">
   </head>
   <body>
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-R3ZN0QECHW"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
+      function gtag() { dataLayer.push(arguments); }
       gtag('js', new Date());
 
       gtag('config', 'G-R3ZN0QECHW');
     </script>
-    <header class="menu">
-      {%- for entry in metadata.nav %}
-        <span class="{% if entry.url == page.url %} active{% endif %}"><a href="{{ entry.url | url }}">{{ entry.title }}</a>{% if not loop.last %} - {% endif %}</span>
-      {%- endfor %}
-    </header>
 
-    <main{% if templateClass %} class="{{ templateClass }}"{% endif %}>
-      {{ content | safe }}
-    </main>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+
+    <div class="site-shell">
+      <div class="site-card">
+        <header class="site-header">
+          <a class="site-brand" href="{{ '/' | url }}">
+            <span class="brand-mark" aria-hidden="true"></span>
+            <span class="brand-name">{{ metadata.shortTitle }}</span>
+          </a>
+
+          <nav class="site-nav" aria-label="Primary">
+            {%- for entry in metadata.nav -%}
+              {%- set isExactActive = (entry.url == page.url) -%}
+              {%- set isPostsSection = (entry.url == "/posts/" and page.url and page.url.startsWith("/posts/")) -%}
+              {%- set isActive = isExactActive or isPostsSection -%}
+              <a class="nav-link{% if isActive %} is-active{% endif %}" href="{{ entry.url | url }}"{% if isActive %} aria-current="page"{% endif %}>{{ entry.title }}</a>
+            {%- endfor -%}
+          </nav>
+        </header>
+
+        <main id="main-content" class="site-main{% if templateClass %} {{ templateClass }}{% endif %}">
+          {{ content | safe }}
+
+          <footer class="site-footer">
+            <span>&copy; {{ metadata.shortTitle }}</span>
+            <div class="footer-links">
+              <a href="{{ '/tags/' | url }}">Tags</a>
+              <a href="{{ metadata.feed.path | url }}">RSS</a>
+              <a href="{{ metadata.jsonfeed.path | url }}">JSON Feed</a>
+            </div>
+          </footer>
+        </main>
+      </div>
+    </div>
   </body>
 </html>

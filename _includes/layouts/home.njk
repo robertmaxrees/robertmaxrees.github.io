@@ -2,5 +2,7 @@
 layout: layouts/base.njk
 templateClass: tmpl-home
 ---
-<h1>{{ metadata.title }}</h1>
+<header class="home-header">
+  <h1 class="home-title">{{ metadata.shortTitle }}{% if metadata.credentials %} <span class="home-credentials">{{ metadata.credentials }}</span>{% endif %}</h1>
+</header>
 {{ content | safe }}

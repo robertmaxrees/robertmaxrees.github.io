@@ -1,13 +1,41 @@
-<ul class="nav">
-{% for post in postslist | reverse %}
-  <li class="post">
-    {% if metadata.config.showDateList %}<time datetime="{{ post.date | htmlDateString }}">{{ post.date | htmlDateString }}</time><span>&nbsp;&nbsp;-&nbsp;</span>{% endif %}
-    <a class="title" href="{{ post.url | url }}">{% if post.data.title %}{{ post.data.title }}{% else %}<code>{{ post.url }}</code>{% endif %}</a>
-    {% for tag in post.data.tags | filterTagList %}
-      {% set tagUrl %}/tags/{{ tag | slugify }}/{% endset %}
-      {# {% if '#' not in tag%}<span class="tag">#</span>{% endif %} #}
-      <a class="tag" href="{{ tagUrl | url }}">{{ tag }}</a>
-    {% endfor %}
+{%- set isFeatured = (postslistVariant == "featured") -%}
+<ul class="posts-list{% if isFeatured %} posts-list--featured{% else %} posts-list--compact{% endif %}">
+{%- for post in postslist | reverse %}
+  {%- if isFeatured %}
+  <li class="post-row post-row--featured">
+    <div class="post-row-head">
+      <a class="post-title" href="{{ post.url | url }}">{% if post.data.title %}{{ post.data.title }}{% else %}<code>{{ post.url }}</code>{% endif %}</a>
+      {%- if metadata.config.showDateList -%}
+      <time class="post-row-date" datetime="{{ post.date | htmlDateString }}">{{ post.date | readableDate }}</time>
+      {%- endif -%}
+    </div>
+    {%- if post.data.description %}
+    <p class="post-excerpt">{{ post.data.description }}</p>
+    {%- endif %}
+    {%- set postTags = post.data.tags | filterTagList %}
+    {%- if postTags.length > 0 %}
+    <div class="post-tags">
+      {%- for tag in postTags -%}
+        {%- set tagUrl %}/tags/{{ tag | slugify }}/{% endset -%}
+        <a class="tag" href="{{ tagUrl | url }}">{{ tag }}</a>
+      {%- endfor -%}
+    </div>
+    {%- endif %}
   </li>
-{% endfor %}
+  {%- else %}
+  <li class="post-row post-row--compact">
+    {%- if metadata.config.showDateList -%}
+    <time class="post-row-date" datetime="{{ post.date | htmlDateString }}">{{ post.date | htmlDateString }}</time>
+    {%- endif -%}
+    <a class="post-title" href="{{ post.url | url }}">{% if post.data.title %}{{ post.data.title }}{% else %}<code>{{ post.url }}</code>{% endif %}</a>
+    {%- set postTags = post.data.tags | filterTagList %}
+    <div class="post-tags">
+      {%- for tag in postTags -%}
+        {%- set tagUrl %}/tags/{{ tag | slugify }}/{% endset -%}
+        <a class="tag" href="{{ tagUrl | url }}">{{ tag }}</a>
+      {%- endfor -%}
+    </div>
+  </li>
+  {%- endif %}
+{%- endfor %}
 </ul>

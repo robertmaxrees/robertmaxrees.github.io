@@ -1,0 +1,14 @@
+---
+layout: layouts/base.njk
+templateClass: tmpl-page
+---
+<article class="prose">
+  {%- if title %}
+  <header class="page-header">
+    <h1>{{ title }}</h1>
+  </header>
+  {%- endif %}
+  <div class="prose-body">
+    {{ content | safe }}
+  </div>
+</article>

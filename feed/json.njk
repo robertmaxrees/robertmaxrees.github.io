@@ -5,24 +5,26 @@ eleventyExcludeFromCollections: true
 ---
 {
   "version": "https://jsonfeed.org/version/1.1",
-  "title": "{{ metadata.title }}",
-  "language": "{{ metadata.language }}",
-  "home_page_url": "{{ metadata.url }}",
-  "feed_url": "{{ metadata.jsonfeed.url }}",
-  "description": "{{ metadata.description }}",
+  "title": {{ metadata.title | dump | safe }},
+  "language": {{ metadata.language | dump | safe }},
+  "home_page_url": {{ metadata.url | dump | safe }},
+  "feed_url": {{ metadata.jsonfeed.url | dump | safe }},
+  "description": {{ metadata.description | dump | safe }},
   "author": {
-    "name": "{{ metadata.author.name }}",
-    "url": "{{ metadata.author.url }}"
+    "name": {{ metadata.author.name | dump | safe }},
+    "url": {{ metadata.author.url | dump | safe }}
   },
   "items": [
     {%- for post in collections.posts | reverse %}
     {%- set absolutePostUrl %}{{ post.url | url | absoluteUrl(metadata.url) }}{% endset -%}
     {
-      "id": "{{ absolutePostUrl }}",
-      "url": "{{ absolutePostUrl }}",
-      "title": "{{ post.data.title }}",
+      "id": {{ absolutePostUrl | dump | safe }},
+      "url": {{ absolutePostUrl | dump | safe }},
+      "title": {{ (post.data.title or post.url) | dump | safe }},
+      "summary": {{ (post.data.description or "") | dump | safe }},
+      "tags": {{ post.data.tags | filterTagList | dump | safe }},
       "content_html": {% if post.templateContent %}{{ post.templateContent | htmlToAbsoluteUrls(absolutePostUrl) | dump | safe }}{% else %}""{% endif %},
-      "date_published": "{{ post.date | rssDate }}"
+      "date_published": {{ post.date | dateToRfc3339 | dump | safe }}
     }
     {%- if not loop.last -%}
     ,

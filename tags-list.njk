@@ -1,12 +1,18 @@
 ---
 permalink: /tags/
 layout: layouts/base.njk
+title: Tags
+templateClass: tmpl-tagspage
 ---
-<div class="tmpl-tagspage">
+<header class="page-header">
   <h1>Tags</h1>
+  <p class="page-subtitle">{{ collections.tagList.length }} topics across {{ collections.posts.length }} posts</p>
+</header>
 
-  {% for tag in collections.tagList %}
-    {% set tagUrl %}/tags/{{ tag | slugify }}/{% endset %}
-    <a class="tag" href="{{ tagUrl | url }}" class="post-tag">{{ tag }}</a>
-  {% endfor %}
+<div class="tag-cloud">
+  {%- for tag in collections.tagList %}
+    {%- set tagUrl %}/tags/{{ tag | slugify }}/{% endset %}
+    {%- set tagCount = collections[tag].length %}
+    <a class="tag tag--lg" href="{{ tagUrl | url }}">{{ tag }} <span class="tag-count">{{ tagCount }}</span></a>
+  {%- endfor %}
 </div>
