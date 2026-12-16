@@ -60,7 +60,7 @@ Defined in `package.json`:
 
 ## Design System (`css/styles.css`)
 
-- **Shell & Palette**: `#333333` outer charcoal canvas; unified `.site-card` (`max-width: 880px`, `#f9f9f9` background, `1px solid #afafaf` border, `14px` radius) with integrated `#f0f1f3` header band; `#268bd2` primary accent/links/active nav pill; `#e9eef4` soft pill tags; `#eef3f8` high-contrast blockquotes with `4px solid #268bd2` left border; `#44475a` Dracula code blocks with full Prism token palette.
+- **Shell & Palette**: `#333333` outer charcoal canvas; unified `.site-card` inside `.site-shell` (`max-width: 1240px`), `#f9f9f9` background, `1px solid #afafaf` border, `14px` radius with integrated `#f0f1f3` header band; `#268bd2` primary accent/links/active nav pill; `#e9eef4` soft pill tags; `#eef3f8` high-contrast blockquotes with `4px solid #268bd2` left border; `#44475a` Dracula code blocks with full Prism token palette.
 - **Typography**: System sans stack (`system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`) across UI, headings, tags, and prose; subtle tabular monospace (`ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Consolas, monospace`) reserved strictly for `<time>` dates and `code`/`pre`.
 - **Responsiveness**: Content spans the full inner card width (`padding: clamp(1.25rem, 4vw, 2.25rem)`), wrapping header/nav at `<= 680px`, stacking compact archive rows at `<= 680px`, and stacking featured post dates, post pager links, and footer items at `<= 560px`.
 

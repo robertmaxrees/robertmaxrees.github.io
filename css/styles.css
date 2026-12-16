@@ -100,7 +100,7 @@ a:hover {
 /* Outer Card Shell */
 .site-shell {
   width: 100%;
-  max-width: 880px;
+  max-width: 1240px;
   margin: 0 auto;
   padding: clamp(0.75rem, 3vw, 2rem);
 }
