@@ -1,5 +1,7 @@
 {
   "title": "Robert Max Rees II WS CBS",
+  "shortTitle": "Robert Max Rees II",
+  "credentials": "WS CBS",
   "url": "https://www.robertmaxrees.com/",
   "language": "en",
   "description": "It's about things!.",
@@ -16,32 +18,34 @@
   "author": {
     "name": "Robert Max Rees II WS CBS",
     "email": "robertmaxrees@gmail.com",
-    "url": "https://www.robertmaxrees.com/about-me/"
+    "url": "https://www.robertmaxrees.com/about/"
   },
-  "nav": [{
-    "title": "home",
-    "url": "/"
-  },
-  {
-    "title": "posts",
-    "url": "/posts"
-  },
-  {
-    "title": "about",
-    "url": "/about"
-  },
-  {
-    "title": "contact",
-    "url": "/contact"
-  },
-  {
-    "title": "rss",
-    "url": "/feed/feed.xml"
-  },
-  {
-    "title": "search",
-    "url": "/search"
-  }],
+  "nav": [
+    {
+      "title": "home",
+      "url": "/"
+    },
+    {
+      "title": "posts",
+      "url": "/posts/"
+    },
+    {
+      "title": "about",
+      "url": "/about/"
+    },
+    {
+      "title": "contact",
+      "url": "/contact/"
+    },
+    {
+      "title": "rss",
+      "url": "/feed/feed.xml"
+    },
+    {
+      "title": "search",
+      "url": "/search/"
+    }
+  ],
   "config": {
     "showDateList": true,
     "showDatePost": true

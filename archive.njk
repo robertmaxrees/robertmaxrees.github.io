@@ -1,10 +1,13 @@
 ---
 layout: layouts/base.njk
+title: Posts
 permalink: /posts/
+templateClass: tmpl-post-archive
 ---
-<div class="tmpl-post-archive">
+<header class="page-header">
   <h1>Posts</h1>
+  <p class="page-subtitle">{{ collections.posts.length }} published posts &middot; browse by <a href="{{ '/tags/' | url }}">all tags</a></p>
+</header>
 
-  {% set postslist = collections.posts %}
-  {% include "postslist.njk" %}
-</div>
+{% set postslist = collections.posts %}
+{% include "postslist.njk" %}

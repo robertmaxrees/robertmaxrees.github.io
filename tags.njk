@@ -10,16 +10,17 @@ pagination:
     - tagList
   addAllPagesToCollections: true
 layout: layouts/base.njk
+templateClass: tmpl-tagged
 eleventyComputed:
   title: Tagged “{{ tag }}”
 permalink: /tags/{{ tag | slugify }}/
 ---
+{%- set postslist = collections[ tag ] -%}
+<header class="page-header">
+  <h1>Tagged &ldquo;{{ tag }}&rdquo;</h1>
+  <p class="page-subtitle">{{ postslist.length }} {% if postslist.length == 1 %}post{% else %}posts{% endif %} &middot; <a href="{{ '/tags/' | url }}">all tags</a></p>
+</header>
 
-<div class="tmpl-tagged">
-  <h1>Tagged “{{ tag }}”</h1>
+{% include "postslist.njk" %}
 
-  {% set postslist = collections[ tag ] %}
-  {% include "postslist.njk" %}
-
-  <p>See <a href="{{ '/tags/' | url }}">all tags</a>.</p>
-</div>
+<p class="archive-link">See <a href="{{ '/tags/' | url }}">all tags</a>.</p>
