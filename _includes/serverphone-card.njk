@@ -1,0 +1,131 @@
+<section class="serverphone-card" data-serverphone-card aria-label="Serverphone live status">
+  <div class="sp-card-header">
+    <div class="sp-card-title-group">
+      <span class="sp-dot is-loading" data-sp-overall-dot aria-hidden="true"></span>
+      <h2 class="sp-card-title">Pocket Datacenter</h2>
+      <span class="sp-badge" data-sp-device>serverphone</span>
+      <span class="sp-badge sp-badge--warn" data-sp-maintenance hidden>maintenance</span>
+    </div>
+    <div class="sp-card-meta">
+      <span class="sp-updated" data-sp-updated>Connecting&hellip;</span>
+      <a class="sp-dashboard-link" href="https://home.robertmaxrees.com" target="_blank" rel="noopener noreferrer">Dashboard &rarr;</a>
+    </div>
+  </div>
+
+  <div class="sp-card-body" data-sp-body>
+    <p class="sp-placeholder" data-sp-placeholder>Fetching live telemetry from <code>home.robertmaxrees.com/public-summary</code>&hellip;</p>
+
+    <div class="sp-grid" data-sp-grid hidden>
+      <!-- Host & Hardware -->
+      <div class="sp-panel">
+        <div class="sp-panel-head">
+          <span class="sp-panel-label">Host</span>
+          <span class="sp-panel-sub" data-sp-location></span>
+        </div>
+        <dl class="sp-dl">
+          <div class="sp-stat">
+            <dt>Uptime</dt>
+            <dd data-sp-uptime>&mdash;</dd>
+          </div>
+          <div class="sp-stat">
+            <dt>RAM</dt>
+            <dd data-sp-ram>&mdash;</dd>
+          </div>
+          <div class="sp-stat">
+            <dt>Load avg</dt>
+            <dd data-sp-load>&mdash;</dd>
+          </div>
+          <div class="sp-stat">
+            <dt>Battery</dt>
+            <dd data-sp-battery>&mdash;</dd>
+          </div>
+          <div class="sp-stat">
+            <dt>Battery temp</dt>
+            <dd data-sp-batt-temp>&mdash;</dd>
+          </div>
+          <div class="sp-stat">
+            <dt>Tunnel</dt>
+            <dd data-sp-tunnel>&mdash;</dd>
+          </div>
+        </dl>
+      </div>
+
+      <!-- Services -->
+      <div class="sp-panel">
+        <div class="sp-panel-head">
+          <span class="sp-panel-label">Services</span>
+          <span class="sp-panel-sub" data-sp-services-count></span>
+        </div>
+        <ul class="sp-services" data-sp-services></ul>
+      </div>
+
+      <!-- Weather -->
+      <div class="sp-panel" data-sp-weather-panel hidden>
+        <div class="sp-panel-head">
+          <span class="sp-panel-label">Weather</span>
+          <span class="sp-panel-sub" data-sp-weather-loc></span>
+        </div>
+        <div class="sp-weather-hero">
+          <span class="sp-weather-temp" data-sp-weather-temp>&mdash;</span>
+          <span class="sp-weather-cond" data-sp-weather-cond></span>
+        </div>
+        <dl class="sp-dl sp-dl--compact">
+          <div class="sp-stat">
+            <dt>High / Low</dt>
+            <dd data-sp-weather-hl>&mdash;</dd>
+          </div>
+          <div class="sp-stat">
+            <dt>Humidity</dt>
+            <dd data-sp-weather-humidity>&mdash;</dd>
+          </div>
+          <div class="sp-stat">
+            <dt>Wind</dt>
+            <dd data-sp-weather-wind>&mdash;</dd>
+          </div>
+          <div class="sp-stat">
+            <dt>UV Index</dt>
+            <dd data-sp-weather-uv>&mdash;</dd>
+          </div>
+          <div class="sp-stat">
+            <dt>Sunrise</dt>
+            <dd data-sp-weather-sunrise>&mdash;</dd>
+          </div>
+          <div class="sp-stat">
+            <dt>Sunset</dt>
+            <dd data-sp-weather-sunset>&mdash;</dd>
+          </div>
+        </dl>
+      </div>
+
+      <!-- Energy & Solar -->
+      <div class="sp-panel" data-sp-energy-panel hidden>
+        <div class="sp-panel-head">
+          <span class="sp-panel-label">Solar &amp; Energy</span>
+          <span class="sp-mood" data-sp-energy-mood></span>
+        </div>
+        <dl class="sp-dl sp-dl--compact">
+          <div class="sp-stat">
+            <dt>Solar now</dt>
+            <dd data-sp-solar-kw>&mdash;</dd>
+          </div>
+          <div class="sp-stat">
+            <dt>Today</dt>
+            <dd data-sp-solar-kwh>&mdash;</dd>
+          </div>
+          <div class="sp-stat">
+            <dt>Grid</dt>
+            <dd data-sp-grid-flow>&mdash;</dd>
+          </div>
+          <div class="sp-stat">
+            <dt>Storage</dt>
+            <dd data-sp-storage>&mdash;</dd>
+          </div>
+        </dl>
+        <div class="sp-spark-wrap" data-sp-spark-wrap hidden>
+          <div class="sp-spark-label">Solar history (recent)</div>
+          <div class="sp-spark" data-sp-spark role="img" aria-label="Recent solar generation sparkline"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

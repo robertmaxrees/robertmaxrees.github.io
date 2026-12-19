@@ -58,6 +58,9 @@
         <main id="main-content" class="site-main{% if templateClass %} {{ templateClass }}{% endif %}">
           {{ content | safe }}
 
+          {% if templateClass != "tmpl-home" %}
+          {% include "serverphone-strip.njk" %}
+          {% endif %}
           <footer class="site-footer">
             <span>&copy; {{ metadata.shortTitle }}</span>
             <div class="footer-links">
@@ -69,5 +72,6 @@
         </main>
       </div>
     </div>
+    <script defer src="{{ '/js/serverphone.js' | url }}"></script>
   </body>
 </html>

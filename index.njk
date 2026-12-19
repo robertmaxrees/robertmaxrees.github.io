@@ -6,6 +6,8 @@ layout: layouts/home.njk
   <a class="section-link" href="{{ '/posts/' | url }}">View all &rarr;</a>
 </div>
 {% set postslistVariant = "featured" %}
-{% set postslist = collections.posts | head(-3) %}
+{% set postslist = collections.posts | head(-5) %}
 {% include "postslist.njk" %}
 <p class="archive-link">More posts can be found in <a href="{{ '/posts/' | url }}">the archive &rarr;</a></p>
+
+{% include "serverphone-card.njk" %}

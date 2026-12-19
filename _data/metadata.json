@@ -38,10 +38,6 @@
       "url": "/contact/"
     },
     {
-      "title": "rss",
-      "url": "/feed/feed.xml"
-    },
-    {
       "title": "search",
       "url": "/search/"
     }
