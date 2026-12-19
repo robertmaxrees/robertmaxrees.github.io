@@ -42,9 +42,8 @@ My search of a good keyboard post-G710+ with browns or blues lead me finally to 
 
 I switch between mice for productivity vs. everything else.  I use an MX Master 3s for the former - the shape is comfy, battery life is solid, the programmability is welcome, and the scroll wheel with a clutch and thumb roller are hugely helpful in my day-to-day.  Battery life is also great.  Can't think of the last time it needed a charge.  The latter category gets the G 502 X Lightspeed.  Also solid battery life.  Comfortable shape.  Light *enough*, and still has the neat scroll wheel clutch, you have to manually turn it off and on.  And just enough RGB to satisfy my need for some lights and colors on my desktop (though RGB on a mouse is kind of funny since it's usually covered by my hand... alas).  Programmability is also nice, though I don't need it for most of the games I play.
 
-# Audio
+## Audio
 I've been rocking a Line 6 Pod Studio UX2 for far longer than I should.  It's a good enough unit, though I need to explore an upgrade.  Audio-Technica ATH-M50x cans and a Rode NT1-A (paired with a slightly overcomplicated setup using Voicemeeter) gives me solid audio for listening *and* talking.  I regularly get compliments on my mic setup when I meet with folks for the first time.
-
 ## Now you can see me
 I use a Logitech C922 webcam.  It's... OK.  Not the best, not the worst.  Just OK.
 
