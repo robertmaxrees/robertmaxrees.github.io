@@ -2,15 +2,49 @@ name: Purge Cloudflare Cache
 
 on:
   workflow_run:
-    workflows: ["pages build and deployment"]
+    workflows: ["Eleventy Build"]
     types:
       - completed
+  workflow_dispatch:
 
 jobs:
   purge:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
     steps:
+      - name: Wait for GitHub Pages deployment
+        if: ${{ github.event_name == 'workflow_run' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          MIN_CREATED_AT: ${{ github.event.workflow_run.created_at }}
+        run: |
+          echo "Waiting for pages-build-deployment run created on/after ${MIN_CREATED_AT}..."
+          for attempt in $(seq 1 30); do
+            result=$(gh api \
+              "repos/${REPO}/actions/workflows/pages-build-deployment/runs?branch=gh-pages&per_page=1" \
+              --jq '.workflow_runs[0] | "\(.created_at)|\(.status)|\(.conclusion)"')
+            created_at=$(echo "$result" | cut -d'|' -f1)
+            status=$(echo "$result" | cut -d'|' -f2)
+            conclusion=$(echo "$result" | cut -d'|' -f3)
+            echo "Attempt ${attempt}: created_at=${created_at} status=${status} conclusion=${conclusion}"
+
+            if [ -n "$created_at" ] && [[ "$created_at" > "$MIN_CREATED_AT" || "$created_at" == "$MIN_CREATED_AT" ]]; then
+              if [ "$status" = "completed" ]; then
+                if [ "$conclusion" = "success" ]; then
+                  echo "GitHub Pages deployment completed successfully."
+                  exit 0
+                fi
+                echo "::error::GitHub Pages deployment finished with conclusion=${conclusion}."
+                exit 1
+              fi
+            fi
+            sleep 5
+          done
+          echo "::warning::Timed out waiting for pages-build-deployment; proceeding with Cloudflare purge anyway."
+
       - name: Verify Cloudflare secrets
         env:
           CF_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
