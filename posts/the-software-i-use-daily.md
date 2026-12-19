@@ -8,7 +8,7 @@ tags:
 layout: layouts/post.njk
 ---
 
-I recently discussed The Hardware I Use Daily.  Let' s talk about the stuff I'm running on that hardware.
+I recently discussed [The Hardware I Use Daily](/posts/the-hardware-i-use-daily/).  Let' s talk about the stuff I'm running on that hardware.
 
 # Desktop Things
 There's a lot here, and some of it is stuff I've written that makes my day easier.  Y'know, like a real nerd would.
