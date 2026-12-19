@@ -455,6 +455,7 @@ time,
   margin: 1rem 0;
 }
 
+.prose-body h1,
 .prose-body h2,
 .prose-body h3,
 .prose-body h4 {
@@ -463,6 +464,10 @@ time,
   line-height: 1.3;
   letter-spacing: -0.015em;
   margin: 1.75rem 0 0.625rem;
+}
+
+.prose-body h1 {
+  font-size: 1.55rem;
 }
 
 .prose-body h2 {
@@ -486,6 +491,7 @@ time,
   transition: opacity 0.15s ease, color 0.15s ease;
 }
 
+.prose-body h1:hover .direct-link,
 .prose-body h2:hover .direct-link,
 .prose-body h3:hover .direct-link,
 .prose-body h4:hover .direct-link,

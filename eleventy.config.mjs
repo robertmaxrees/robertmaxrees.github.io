@@ -76,7 +76,7 @@ export default function (eleventyConfig) {
       class: "direct-link",
       symbol: "#"
     }),
-    level: [2, 3, 4],
+    level: [1, 2, 3, 4],
     slugify: eleventyConfig.getFilter("slugify")
   });
   eleventyConfig.setLibrary("md", markdownLibrary);
