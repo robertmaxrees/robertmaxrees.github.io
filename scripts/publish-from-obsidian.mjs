@@ -36,6 +36,7 @@ const STRIPPED_FRONTMATTER_KEYS = new Set([
 const REPO_GITHUB_BASE = "https://github.com/robertmaxrees/robertmaxrees.github.io";
 const SITE_BASE_URL = "https://www.robertmaxrees.com";
 const DEFAULT_PREVIEW_PORT = 8111;
+const DEFAULT_BLOG_POSTS_DIR_NAME = "Blog Post Ideas";
 
 /**
  * Format today's local date as YYYY-MM-DD.
@@ -433,14 +434,337 @@ function parseEmbedAltText(metaRaw) {
 }
 
 /**
+ * Convert a published URL or slug into a safe root-relative post URL.
+ * @param {string} rawUrl
+ * @param {string} fallbackSlug
+ * @returns {string}
+ */
+function toRelativePostUrl(rawUrl, fallbackSlug) {
+  const trimmed = String(rawUrl || "").trim();
+  if (trimmed !== "") {
+    try {
+      const parsed = new URL(trimmed, SITE_BASE_URL);
+      let pathname = parsed.pathname.replace(/\/{2,}/g, "/");
+      if (!pathname.startsWith("/")) {
+        pathname = `/${pathname}`;
+      }
+      if (!pathname.endsWith("/") && path.extname(pathname) === "") {
+        pathname = `${pathname}/`;
+      }
+      return pathname;
+    } catch {
+      // Fall through to slug-based relative URL.
+    }
+  }
+  return fallbackSlug !== "" ? `/posts/${fallbackSlug}/` : "";
+}
+
+/**
+ * Locate the vault's "Blog Post Ideas" directory.
+ * @param {string} vaultRoot
+ * @param {string} noteDir
+ * @returns {string | null}
+ */
+function findBlogPostsDir(vaultRoot, noteDir) {
+  const targetLower = DEFAULT_BLOG_POSTS_DIR_NAME.toLowerCase();
+  const directCandidate = path.join(vaultRoot, DEFAULT_BLOG_POSTS_DIR_NAME);
+  if (fs.existsSync(directCandidate) && fs.statSync(directCandidate).isDirectory()) {
+    return directCandidate;
+  }
+
+  if (fs.existsSync(vaultRoot) && fs.statSync(vaultRoot).isDirectory()) {
+    const entries = fs.readdirSync(vaultRoot, { withFileTypes: true });
+    for (const entry of entries) {
+      if (entry.isDirectory() && entry.name.toLowerCase() === targetLower) {
+        return path.join(vaultRoot, entry.name);
+      }
+    }
+  }
+
+  let currentDir = path.resolve(noteDir);
+  const resolvedVault = path.resolve(vaultRoot);
+  while (true) {
+    if (path.basename(currentDir).toLowerCase() === targetLower) {
+      return currentDir;
+    }
+    if (currentDir.toLowerCase() === resolvedVault.toLowerCase()) {
+      break;
+    }
+    const parentDir = path.dirname(currentDir);
+    if (parentDir === currentDir) {
+      break;
+    }
+    currentDir = parentDir;
+  }
+
+  return null;
+}
+
+/**
+ * Recursively collect Markdown files inside a directory, skipping hidden entries.
+ * @param {string} dirPath
+ * @returns {string[]}
+ */
+function collectMarkdownFiles(dirPath) {
+  const results = [];
+  const entries = fs.readdirSync(dirPath, { withFileTypes: true });
+  for (const entry of entries) {
+    if (entry.name.startsWith(".")) {
+      continue;
+    }
+    const fullPath = path.join(dirPath, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...collectMarkdownFiles(fullPath));
+    } else if (entry.isFile() && path.extname(entry.name).toLowerCase() === ".md") {
+      results.push(fullPath);
+    }
+  }
+  return results;
+}
+
+/**
+ * Normalize frontmatter aliases/alias into a string array.
+ * @param {Record<string, unknown>} data
+ * @returns {string[]}
+ */
+function normalizeAliases(data) {
+  const raw = data.aliases !== undefined ? data.aliases : data.alias;
+  const list = [];
+  if (Array.isArray(raw)) {
+    for (const item of raw) {
+      const cleaned = String(item).trim();
+      if (cleaned !== "") {
+        list.push(cleaned);
+      }
+    }
+  } else if (typeof raw === "string" && raw.trim() !== "") {
+    list.push(raw.trim());
+  }
+  return list;
+}
+
+/**
+ * Build an index of Markdown notes inside the "Blog Post Ideas" directory.
+ * @param {string} vaultRoot
+ * @param {string} noteDir
+ * @param {string} repoDir
+ * @returns {{ dir: string | null, byRelPath: Map<string, object>, byBasename: Map<string, object>, byTitle: Map<string, object>, byAlias: Map<string, object> }}
+ */
+function buildBlogPostIndex(vaultRoot, noteDir, repoDir) {
+  const index = {
+    dir: null,
+    byRelPath: new Map(),
+    byBasename: new Map(),
+    byTitle: new Map(),
+    byAlias: new Map()
+  };
+
+  const blogPostsDir = findBlogPostsDir(vaultRoot, noteDir);
+  if (blogPostsDir === null) {
+    return index;
+  }
+
+  index.dir = blogPostsDir;
+  const files = collectMarkdownFiles(blogPostsDir);
+
+  for (const filePath of files) {
+    let parsed;
+    try {
+      const raw = fs.readFileSync(filePath, "utf8");
+      parsed = parseMarkdownDocument(raw);
+    } catch {
+      continue;
+    }
+
+    const data = parsed.hasFrontmatter ? parsed.data : {};
+    const basename = path.basename(filePath, path.extname(filePath));
+    const relPath = path.relative(blogPostsDir, filePath).replace(/\\/g, "/");
+    const relPathNoExt = relPath.replace(/\.md$/i, "");
+    const title = typeof data.title === "string" ? data.title.trim() : "";
+    const aliases = normalizeAliases(data);
+    const rawSlugSource =
+      typeof data.slug === "string" && data.slug.trim() !== ""
+        ? data.slug.trim()
+        : title !== ""
+          ? title
+          : basename;
+    const slug = slugify(rawSlugSource);
+    const publishedUrl = typeof data.published_url === "string" ? data.published_url.trim() : "";
+    const relativeUrl = toRelativePostUrl(publishedUrl, slug);
+    const rawStatus = typeof data.status === "string" ? data.status.trim().toLowerCase() : "";
+    const isPublishedStatus =
+      rawStatus === "published" || (rawStatus === "" && data.published === true);
+
+    let repoPostExists = false;
+    if (repoDir && slug !== "") {
+      repoPostExists = fs.existsSync(path.join(repoDir, "posts", `${slug}.md`));
+    }
+    if (!repoPostExists && repoDir && relativeUrl.startsWith("/posts/")) {
+      const urlSlug = relativeUrl.replace(/^\/posts\//, "").replace(/\/+$/, "");
+      if (urlSlug !== "" && !urlSlug.includes("/")) {
+        repoPostExists = fs.existsSync(path.join(repoDir, "posts", `${urlSlug}.md`));
+      }
+    }
+
+    const record = {
+      filePath,
+      basename,
+      relPathNoExt,
+      title,
+      aliases,
+      slug,
+      relativeUrl,
+      isLinkable: relativeUrl !== "" && (publishedUrl !== "" || isPublishedStatus || repoPostExists)
+    };
+
+    const relKey = relPathNoExt.toLowerCase();
+    if (!index.byRelPath.has(relKey)) {
+      index.byRelPath.set(relKey, record);
+    }
+
+    const baseKey = basename.toLowerCase();
+    if (!index.byBasename.has(baseKey)) {
+      index.byBasename.set(baseKey, record);
+    }
+
+    if (title !== "") {
+      const titleKey = title.toLowerCase();
+      if (!index.byTitle.has(titleKey)) {
+        index.byTitle.set(titleKey, record);
+      }
+    }
+
+    for (const alias of aliases) {
+      const aliasKey = alias.toLowerCase();
+      if (!index.byAlias.has(aliasKey)) {
+        index.byAlias.set(aliasKey, record);
+      }
+    }
+  }
+
+  return index;
+}
+
+/**
+ * Look up a wikilink target in the blog post index.
+ * @param {string} rawTarget
+ * @param {{ dir: string | null, byRelPath: Map<string, object>, byBasename: Map<string, object>, byTitle: Map<string, object>, byAlias: Map<string, object> } | null} postIndex
+ * @returns {object | null}
+ */
+function lookupBlogPost(rawTarget, postIndex) {
+  if (!postIndex || postIndex.dir === null) {
+    return null;
+  }
+
+  let normalized = rawTarget.trim().replace(/\\/g, "/").replace(/^\.\//, "");
+  const prefixPattern = new RegExp(`^${DEFAULT_BLOG_POSTS_DIR_NAME}/`, "i");
+  normalized = normalized.replace(prefixPattern, "");
+  normalized = normalized.replace(/\.md$/i, "");
+
+  const key = normalized.toLowerCase();
+  if (key === "") {
+    return null;
+  }
+
+  if (postIndex.byRelPath.has(key)) {
+    return postIndex.byRelPath.get(key);
+  }
+  if (postIndex.byBasename.has(key)) {
+    return postIndex.byBasename.get(key);
+  }
+  if (postIndex.byTitle.has(key)) {
+    return postIndex.byTitle.get(key);
+  }
+  if (postIndex.byAlias.has(key)) {
+    return postIndex.byAlias.get(key);
+  }
+
+  const baseOnly = path.posix.basename(key);
+  if (baseOnly !== key && postIndex.byBasename.has(baseOnly)) {
+    return postIndex.byBasename.get(baseOnly);
+  }
+
+  return null;
+}
+
+/**
+ * Resolve an Obsidian wikilink to a root-relative blog post link when it targets a published post.
+ * Falls back to plain text for non-blog notes or unpublished drafts (emitting a warning for drafts).
+ * @param {string} inner
+ * @param {{ dir: string | null, byRelPath: Map<string, object>, byBasename: Map<string, object>, byTitle: Map<string, object>, byAlias: Map<string, object> } | null} postIndex
+ * @param {string | null} currentNotePath
+ * @param {string[]} warnings
+ * @param {Set<string>} seenWarnings
+ * @returns {string}
+ */
+function resolveWikilink(inner, postIndex, currentNotePath, warnings, seenWarnings) {
+  const pipeIdx = inner.indexOf("|");
+  const targetAndHeading = pipeIdx !== -1 ? inner.slice(0, pipeIdx).trim() : inner.trim();
+  const alias = pipeIdx !== -1 ? inner.slice(pipeIdx + 1).trim() : "";
+
+  const hashIdx = targetAndHeading.indexOf("#");
+  const notePart = hashIdx !== -1 ? targetAndHeading.slice(0, hashIdx).trim() : targetAndHeading;
+  const headingPart = hashIdx !== -1 ? targetAndHeading.slice(hashIdx + 1).trim() : "";
+
+  const fallbackText =
+    alias !== "" ? alias : notePart !== "" ? notePart : headingPart !== "" ? headingPart : inner.trim();
+
+  if (notePart === "" && headingPart !== "") {
+    const headingSlug = slugify(headingPart);
+    if (headingSlug !== "") {
+      return `[${alias !== "" ? alias : headingPart}](#${headingSlug})`;
+    }
+    return fallbackText;
+  }
+
+  const targetPost = lookupBlogPost(notePart, postIndex);
+  if (targetPost === null) {
+    return fallbackText;
+  }
+
+  const isSelfLink =
+    currentNotePath !== null &&
+    path.resolve(targetPost.filePath).toLowerCase() === path.resolve(currentNotePath).toLowerCase();
+
+  if (isSelfLink && headingPart !== "") {
+    const headingSlug = slugify(headingPart);
+    if (headingSlug !== "") {
+      return `[${alias !== "" ? alias : headingPart}](#${headingSlug})`;
+    }
+    return fallbackText;
+  }
+
+  if (!isSelfLink && !targetPost.isLinkable) {
+    const warningMsg = `Internal link "[[${inner.trim()}]]" matched "${targetPost.basename}" in ${DEFAULT_BLOG_POSTS_DIR_NAME}, but it is not published yet; flattened to plain text.`;
+    if (!seenWarnings.has(warningMsg)) {
+      seenWarnings.add(warningMsg);
+      warnings.push(warningMsg);
+    }
+    return fallbackText;
+  }
+
+  let href = targetPost.relativeUrl;
+  if (headingPart !== "") {
+    const headingSlug = slugify(headingPart);
+    if (headingSlug !== "") {
+      href = `${href}#${headingSlug}`;
+    }
+  }
+
+  const label = alias !== "" ? alias : targetPost.title !== "" ? targetPost.title : targetPost.basename;
+  return `[${label}](${href})`;
+}
+
+/**
  * Transform Obsidian markdown content (images, comments, wikilinks) while preserving fenced code blocks.
  * @param {string} body
  * @param {string} slug
  * @param {string} noteDir
  * @param {string} vaultRoot
+ * @param {{ postIndex?: object | null, currentNotePath?: string | null, warnings?: string[] }} [options]
  * @returns {{ markdown: string, images: Array<{ sourcePath: string, targetRelPath: string, filename: string }> }}
  */
-function transformMarkdownBody(body, slug, noteDir, vaultRoot) {
+function transformMarkdownBody(body, slug, noteDir, vaultRoot, options = {}) {
   const normalizedBody = body.replace(/\r\n/g, "\n");
   const lines = normalizedBody.split("\n");
   const segments = [];
@@ -484,6 +808,10 @@ function transformMarkdownBody(body, slug, noteDir, vaultRoot) {
 
   const imageMap = new Map();
   const usedFilenames = new Map();
+  const postIndex = options.postIndex || null;
+  const currentNotePath = options.currentNotePath || null;
+  const warnings = Array.isArray(options.warnings) ? options.warnings : [];
+  const seenWarnings = new Set();
 
   const registerImage = (targetRaw) => {
     const sourcePath = resolveAttachmentPath(targetRaw, noteDir, vaultRoot);
@@ -555,19 +883,9 @@ function transformMarkdownBody(body, slug, noteDir, vaultRoot) {
       return `![${alt}](/img/posts/${slug}/${imgRecord.filename}${titleSuffix})`;
     });
 
-    // Flatten remaining Obsidian wikilinks [[Note#Heading|Alias]] -> Alias, [[Note|Alias]] -> Alias, [[Note]] -> Note.
+    // Resolve wikilinks targeting published blog posts to root-relative URLs; flatten the rest.
     text = text.replace(/\[\[([^\]]+)\]\]/g, (_, inner) => {
-      const pipeIdx = inner.indexOf("|");
-      if (pipeIdx !== -1) {
-        return inner.slice(pipeIdx + 1).trim();
-      }
-      const hashIdx = inner.indexOf("#");
-      if (hashIdx !== -1) {
-        const notePart = inner.slice(0, hashIdx).trim();
-        const headingPart = inner.slice(hashIdx + 1).trim();
-        return notePart.length > 0 ? notePart : headingPart;
-      }
-      return inner.trim();
+      return resolveWikilink(inner, postIndex, currentNotePath, warnings, seenWarnings);
     });
 
     transformedSegments.push(text);
@@ -1107,7 +1425,12 @@ async function main() {
       throw new Error(`Generated slug "${slug}" is invalid.`);
     }
 
-    const transformed = transformMarkdownBody(parsed.body, slug, noteDir, vaultRoot);
+    const postIndex = buildBlogPostIndex(vaultRoot, noteDir, repoDir);
+    const transformed = transformMarkdownBody(parsed.body, slug, noteDir, vaultRoot, {
+      postIndex,
+      currentNotePath: notePath,
+      warnings
+    });
     const frontmatterBlock = serializePostFrontmatter(
       parsed.data,
       title,
