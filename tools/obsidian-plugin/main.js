@@ -73,6 +73,29 @@ function parseTagsInput(input) {
   return unique;
 }
 
+const VALID_STATUSES = ["published", "draft", "idea", "other"];
+
+/**
+ * Resolve a standardized post status from note frontmatter, falling back to legacy flags.
+ * @param {Record<string, unknown>} fm
+ * @returns {"published" | "draft" | "idea" | "other"}
+ */
+function resolveInitialStatus(fm) {
+  if (typeof fm.status === "string") {
+    const normalized = fm.status.trim().toLowerCase();
+    if (VALID_STATUSES.includes(normalized)) {
+      return normalized;
+    }
+  }
+  if (fm.published === true) {
+    return "published";
+  }
+  if (fm.draft === true) {
+    return "draft";
+  }
+  return "draft";
+}
+
 class EleventyPublishModal extends Modal {
   /**
    * @param {import("obsidian").App} app
@@ -97,7 +120,7 @@ class EleventyPublishModal extends Modal {
           : getTodayDateString(),
       tagsText: formatTagsForInput(fm.tags),
       slug: typeof fm.slug === "string" ? fm.slug.trim() : "",
-      draft: fm.draft === true
+      status: resolveInitialStatus(fm)
     };
   }
 
@@ -114,7 +137,7 @@ class EleventyPublishModal extends Modal {
 
     this.draftBannerEl = contentEl.createDiv({
       cls: "eleventy-publisher-draft-banner",
-      text: "Draft is enabled. Uncheck Draft to enable Publish (Preview and Dry Run still work)."
+      text: "Status is draft/idea. Change Status to published or other to enable Publish (Preview and Dry Run still work)."
     });
 
     const formEl = contentEl.createDiv({ cls: "eleventy-publisher-form" });
@@ -171,13 +194,19 @@ class EleventyPublishModal extends Modal {
       });
 
     new Setting(formEl)
-      .setName("Draft")
-      .setDesc("Prevents accidental live publishing while checked.")
-      .addToggle((toggle) => {
-        toggle.setValue(this.formState.draft).onChange((val) => {
-          this.formState.draft = val;
-          this.refreshControls();
-        });
+      .setName("Status")
+      .setDesc("Post lifecycle stage. Draft and idea prevent accidental live publishing.")
+      .addDropdown((dropdown) => {
+        dropdown
+          .addOption("draft", "Draft")
+          .addOption("idea", "Idea")
+          .addOption("published", "Published")
+          .addOption("other", "Other")
+          .setValue(this.formState.status)
+          .onChange((val) => {
+            this.formState.status = val;
+            this.refreshControls();
+          });
       });
 
     const actionsEl = contentEl.createDiv({ cls: "eleventy-publisher-actions" });
@@ -210,9 +239,12 @@ class EleventyPublishModal extends Modal {
   }
 
   refreshControls() {
-    const isDraft = this.formState.draft === true;
+    const isBlockedStatus = this.formState.status === "draft" || this.formState.status === "idea";
 
-    if (isDraft) {
+    if (isBlockedStatus) {
+      this.draftBannerEl.setText(
+        `Status is "${this.formState.status}". Change Status to "published" or "other" to enable Publish (Preview and Dry Run still work).`
+      );
       this.draftBannerEl.removeClass("is-hidden");
     } else {
       this.draftBannerEl.addClass("is-hidden");
@@ -220,7 +252,7 @@ class EleventyPublishModal extends Modal {
 
     this.dryRunBtn.disabled = this.isRunning;
     this.previewBtn.disabled = this.isRunning;
-    this.publishBtn.disabled = this.isRunning || isDraft;
+    this.publishBtn.disabled = this.isRunning || isBlockedStatus;
   }
 
   /**
@@ -237,14 +269,16 @@ class EleventyPublishModal extends Modal {
     const date = this.formState.date.trim() || getTodayDateString();
     const tags = parseTagsInput(this.formState.tagsText);
     const slug = this.formState.slug.trim();
-    const draft = this.formState.draft === true;
+    const status = VALID_STATUSES.includes(this.formState.status) ? this.formState.status : "draft";
 
     await this.app.fileManager.processFrontMatter(this.file, (fm) => {
       fm.title = title;
       fm.description = description;
       fm.date = date;
       fm.tags = tags;
-      fm.draft = draft;
+      fm.status = status;
+      delete fm.draft;
+      delete fm.published;
       if (slug !== "") {
         fm.slug = slug;
       } else {

@@ -19,6 +19,7 @@ const IMAGE_EXTENSIONS = new Set([
 ]);
 
 const STRIPPED_FRONTMATTER_KEYS = new Set([
+  "status",
   "draft",
   "slug",
   "cssclasses",
@@ -593,14 +594,17 @@ function markObsidianNotePublished(filePath, publishedUrl) {
 
   const updatedLines = [];
   const updates = new Map([
-    ["draft", "draft: false"],
-    ["published", "published: true"],
+    ["status", "status: published"],
     ["published_url", `published_url: ${formatYamlString(publishedUrl)}`]
   ]);
+  const removedKeys = new Set(["draft", "published"]);
   const seenKeys = new Set();
 
   for (const line of parsed.frontmatterLines) {
     const match = line.match(/^([A-Za-z0-9_-]+)\s*:/);
+    if (match && removedKeys.has(match[1])) {
+      continue;
+    }
     if (match && updates.has(match[1])) {
       const key = match[1];
       if (!seenKeys.has(key)) {
@@ -1071,14 +1075,21 @@ async function main() {
       throw new Error("Frontmatter 'description' is required and cannot be empty.");
     }
 
-    const isDraft = parsed.data.draft === true;
-    if (isDraft && mode === "publish" && !values["allow-draft"]) {
+    const rawStatus =
+      typeof parsed.data.status === "string" ? parsed.data.status.trim().toLowerCase() : "";
+    const isDraftLike =
+      rawStatus === "draft" ||
+      rawStatus === "idea" ||
+      (rawStatus === "" && parsed.data.draft === true);
+    const effectiveStatusLabel = rawStatus !== "" ? `status: ${rawStatus}` : "draft: true";
+
+    if (isDraftLike && mode === "publish" && !values["allow-draft"]) {
       throw new Error(
-        "Cannot publish while 'draft: true' is set. Uncheck Draft (or pass --allow-draft) first."
+        `Cannot publish while '${effectiveStatusLabel}' is set. Change status to 'published' or 'other' (or pass --allow-draft) first.`
       );
     }
-    if (isDraft && mode === "preview") {
-      warnings.push("Note is marked draft: true (allowed in preview mode).");
+    if (isDraftLike && mode === "preview") {
+      warnings.push(`Note is marked ${effectiveStatusLabel} (allowed in preview mode).`);
     }
 
     const date = normalizeDate(parsed.data.date);
