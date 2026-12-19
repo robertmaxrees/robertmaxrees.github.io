@@ -27,7 +27,7 @@ This processor continues to impress me, even now.  I did a quick'n'dirty PBO con
 
 The Kraken 280 is a solid unit and I've had no complaints.  Solid stuff thus far.  I added the Corsair drive for more storage a while back when SSD prices were starting to climb, and it's *snappy*.  The case sits unseen between my desk and a shelving unit, but it's pretty when I look at it.
 
-# The physical ineractables
+# The physical interactables
 
 ## Screens
 I'm a sucker for multi-monitor setups.  Ultrawide's never been my jam - I don't need super wide for games.  There's also something about each screen giving further logical separation that helps my workflow.  Today, the monitors are:
@@ -44,6 +44,9 @@ I switch between mice for productivity vs. everything else.  I use an MX Master 
 
 # Audio
 I've been rocking a Line 6 Pod Studio UX2 for far longer than I should.  It's a good enough unit, though I need to explore an upgrade.  Audio-Technica ATH-M50x cans and a Rode NT1-A (paired with a slightly overcomplicated setup using Voicemeeter) gives me solid audio for listening *and* talking.  I regularly get compliments on my mic setup when I meet with folks for the first time.
+
+## Now you can see me
+I use a Logitech C922 webcam.  It's... OK.  Not the best, not the worst.  Just OK.
 
 # Other Deskables
 I've got a Nest Hub on my desk as a clock and small speaker for music.  Also handy for weather, home automation control, and other bits and baubles.  An Anker Prime 240w gives me spots to plug in various devices to charge them along with 2 regular outlets to plug stuff in on top of the desk.  An old Pixel 8 Pro acts as a server (more on this some other time).  And a Meta Quest 3 for occasional VR, including as a computer interface (I've had some VERY nerdy moments).
