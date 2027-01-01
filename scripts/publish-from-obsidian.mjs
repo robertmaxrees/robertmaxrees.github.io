@@ -8,6 +8,14 @@ import { execFileSync, spawn } from "node:child_process";
 import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 
+let sindreSlugify = null;
+try {
+  const slugifyMod = await import("@sindresorhus/slugify");
+  sindreSlugify = slugifyMod.default || null;
+} catch {
+  sindreSlugify = null;
+}
+
 const IMAGE_EXTENSIONS = new Set([
   ".png",
   ".jpg",
@@ -94,6 +102,245 @@ function slugify(input) {
     .replace(/['"\u2018\u2019\u201c\u201d]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
+}
+
+/**
+ * Strip inline Markdown formatting from a heading string to match markdown-it-anchor token text.
+ * @param {string} input
+ * @returns {string}
+ */
+function stripMarkdownForHeading(input) {
+  let text = String(input);
+  text = text.replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1");
+  text = text.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
+  text = text.replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2");
+  text = text.replace(/\[\[([^\]]+)\]\]/g, "$1");
+  text = text.replace(/`([^`]*)`/g, "$1");
+  text = text.replace(/(\*\*|__)(.*?)\1/g, "$2");
+  text = text.replace(/(\*|_)(.*?)\1/g, "$2");
+  text = text.replace(/~~(.*?)~~/g, "$1");
+  text = text.replace(/<[^>]+>/g, "");
+  return text.trim();
+}
+
+/**
+ * Generate a heading anchor slug aligned with Eleventy's built-in slugify filter.
+ * @param {string} input
+ * @returns {string}
+ */
+function slugifyHeading(input) {
+  const cleaned = stripMarkdownForHeading(input);
+  if (sindreSlugify !== null) {
+    return sindreSlugify(cleaned, { decamelize: false });
+  }
+  return slugify(cleaned);
+}
+
+/**
+ * Convert an Obsidian heading or block-ID reference into a URL fragment.
+ * @param {string} headingPart
+ * @returns {string}
+ */
+function formatAnchorFragment(headingPart) {
+  const trimmed = String(headingPart).trim();
+  if (trimmed === "") {
+    return "";
+  }
+  if (trimmed.startsWith("^")) {
+    const blockId = trimmed.slice(1).trim();
+    return /^[A-Za-z0-9-]+$/.test(blockId) ? blockId : "";
+  }
+  return slugifyHeading(trimmed);
+}
+
+/**
+ * Record a warning once.
+ * @param {string[]} warnings
+ * @param {Set<string>} seenWarnings
+ * @param {string} message
+ */
+function pushUniqueWarning(warnings, seenWarnings, message) {
+  if (!seenWarnings.has(message)) {
+    seenWarnings.add(message);
+    warnings.push(message);
+  }
+}
+
+/**
+ * Convert Obsidian block IDs (^anchor-id) into inline HTML anchor spans at the start of the block.
+ * @param {string} text
+ * @param {Set<string>} definedBlockIds
+ * @param {string[]} warnings
+ * @param {Set<string>} seenWarnings
+ * @returns {string}
+ */
+function transformBlockIds(text, definedBlockIds, warnings, seenWarnings) {
+  const lines = text.split("\n");
+  const outputLines = [];
+
+  for (const line of lines) {
+    const standaloneMatch = line.match(/^(\s*)\^([A-Za-z0-9-]+)\s*$/);
+    if (standaloneMatch) {
+      const indent = standaloneMatch[1];
+      const blockId = standaloneMatch[2];
+      if (definedBlockIds.has(blockId)) {
+        pushUniqueWarning(
+          warnings,
+          seenWarnings,
+          `Duplicate block ID "^${blockId}" found in this post.`
+        );
+      } else {
+        definedBlockIds.add(blockId);
+      }
+      outputLines.push(`${indent}<span id="${blockId}" class="block-anchor"></span>`);
+      continue;
+    }
+
+    const trailingMatch = line.match(/^(.+?)[ \t]+\^([A-Za-z0-9-]+)[ \t]*$/);
+    if (trailingMatch && !trailingMatch[1].endsWith("[")) {
+      const strippedLine = trailingMatch[1];
+      const blockId = trailingMatch[2];
+      if (definedBlockIds.has(blockId)) {
+        pushUniqueWarning(
+          warnings,
+          seenWarnings,
+          `Duplicate block ID "^${blockId}" found in this post.`
+        );
+      } else {
+        definedBlockIds.add(blockId);
+      }
+
+      const spanTag = `<span id="${blockId}" class="block-anchor"></span>`;
+      const headingPrefix = strippedLine.match(/^(\s{0,3}#{1,6}\s+)/);
+      if (headingPrefix) {
+        outputLines.push(
+          `${headingPrefix[1]}${spanTag}${strippedLine.slice(headingPrefix[1].length)}`
+        );
+        continue;
+      }
+
+      const quotePrefix = strippedLine.match(/^(\s*(?:>\s*)+)/);
+      if (quotePrefix) {
+        const rest = strippedLine.slice(quotePrefix[1].length);
+        const nestedListPrefix = rest.match(/^((?:[-*+]|\d+[.)])\s+)/);
+        if (nestedListPrefix) {
+          outputLines.push(
+            `${quotePrefix[1]}${nestedListPrefix[1]}${spanTag}${rest.slice(nestedListPrefix[1].length)}`
+          );
+        } else {
+          outputLines.push(`${quotePrefix[1]}${spanTag}${rest}`);
+        }
+        continue;
+      }
+
+      const listPrefix = strippedLine.match(/^(\s*(?:[-*+]|\d+[.)])\s+)/);
+      if (listPrefix) {
+        outputLines.push(
+          `${listPrefix[1]}${spanTag}${strippedLine.slice(listPrefix[1].length)}`
+        );
+        continue;
+      }
+
+      outputLines.push(`${spanTag}${strippedLine}`);
+      continue;
+    }
+
+    outputLines.push(line);
+  }
+
+  return outputLines.join("\n");
+}
+
+/**
+ * Strip inline code spans from a Markdown text segment so code examples aren't scanned as links/IDs.
+ * @param {string} text
+ * @returns {string}
+ */
+function stripInlineCode(text) {
+  return text.replace(/`[^`\n]*`/g, "");
+}
+
+/**
+ * Collect defined anchors (block IDs, ATX heading slugs with deduplication, and raw HTML IDs)
+ * and warn about any broken same-page #anchor links.
+ * @param {Array<{ type: string, content: string }>} segments
+ * @param {Set<string>} definedBlockIds
+ * @param {string[]} warnings
+ * @param {Set<string>} seenWarnings
+ */
+function validateSamePageAnchors(segments, definedBlockIds, warnings, seenWarnings) {
+  const definedAnchors = new Set(definedBlockIds);
+  const usedHeadingSlugs = new Set();
+
+  for (const segment of segments) {
+    if (segment.type !== "text") {
+      continue;
+    }
+
+    const lines = segment.content.split("\n");
+    for (const line of lines) {
+      const headingMatch = line.match(/^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$/);
+      if (headingMatch) {
+        const baseSlug = slugifyHeading(headingMatch[2]);
+        if (baseSlug !== "") {
+          let finalSlug = baseSlug;
+          if (usedHeadingSlugs.has(finalSlug)) {
+            let counter = 1;
+            while (usedHeadingSlugs.has(`${baseSlug}-${counter}`)) {
+              counter += 1;
+            }
+            finalSlug = `${baseSlug}-${counter}`;
+          }
+          usedHeadingSlugs.add(finalSlug);
+          definedAnchors.add(finalSlug);
+        }
+      }
+    }
+
+    const withoutInlineCode = stripInlineCode(segment.content);
+    const idAttrRegex = /\bid=["']([^"']+)["']/gi;
+    let idMatch;
+    while ((idMatch = idAttrRegex.exec(withoutInlineCode)) !== null) {
+      if (idMatch[1] !== "") {
+        definedAnchors.add(idMatch[1]);
+      }
+    }
+  }
+
+  for (const segment of segments) {
+    if (segment.type !== "text") {
+      continue;
+    }
+
+    const withoutInlineCode = stripInlineCode(segment.content);
+    const linkPatterns = [
+      /\[[^\]]*\]\(#([^)\s]+)\)/g,
+      /<a\b[^>]*\bhref=["']#([^"'\s]+)["']/gi
+    ];
+
+    for (const pattern of linkPatterns) {
+      let linkMatch;
+      while ((linkMatch = pattern.exec(withoutInlineCode)) !== null) {
+        const rawFragment = linkMatch[1];
+        if (/^fn(?:ref)?\d/i.test(rawFragment)) {
+          continue;
+        }
+        let decodedFragment = rawFragment;
+        try {
+          decodedFragment = decodeURIComponent(rawFragment);
+        } catch {
+          decodedFragment = rawFragment;
+        }
+        if (!definedAnchors.has(rawFragment) && !definedAnchors.has(decodedFragment)) {
+          pushUniqueWarning(
+            warnings,
+            seenWarnings,
+            `Broken internal anchor link "#${rawFragment}": no matching heading or block ID found in this post.`
+          );
+        }
+      }
+    }
+  }
 }
 
 /**
@@ -707,12 +954,26 @@ function resolveWikilink(inner, postIndex, currentNotePath, warnings, seenWarnin
   const headingPart = hashIdx !== -1 ? targetAndHeading.slice(hashIdx + 1).trim() : "";
 
   const fallbackText =
-    alias !== "" ? alias : notePart !== "" ? notePart : headingPart !== "" ? headingPart : inner.trim();
+    alias !== ""
+      ? alias
+      : notePart !== ""
+        ? notePart
+        : headingPart !== ""
+          ? headingPart.startsWith("^")
+            ? headingPart.slice(1).trim()
+            : headingPart
+          : inner.trim();
 
   if (notePart === "" && headingPart !== "") {
-    const headingSlug = slugify(headingPart);
-    if (headingSlug !== "") {
-      return `[${alias !== "" ? alias : headingPart}](#${headingSlug})`;
+    const anchorFragment = formatAnchorFragment(headingPart);
+    if (anchorFragment !== "") {
+      const label =
+        alias !== ""
+          ? alias
+          : headingPart.startsWith("^")
+            ? headingPart.slice(1).trim()
+            : headingPart;
+      return `[${label}](#${anchorFragment})`;
     }
     return fallbackText;
   }
@@ -727,27 +988,30 @@ function resolveWikilink(inner, postIndex, currentNotePath, warnings, seenWarnin
     path.resolve(targetPost.filePath).toLowerCase() === path.resolve(currentNotePath).toLowerCase();
 
   if (isSelfLink && headingPart !== "") {
-    const headingSlug = slugify(headingPart);
-    if (headingSlug !== "") {
-      return `[${alias !== "" ? alias : headingPart}](#${headingSlug})`;
+    const anchorFragment = formatAnchorFragment(headingPart);
+    if (anchorFragment !== "") {
+      const label =
+        alias !== ""
+          ? alias
+          : headingPart.startsWith("^")
+            ? headingPart.slice(1).trim()
+            : headingPart;
+      return `[${label}](#${anchorFragment})`;
     }
     return fallbackText;
   }
 
   if (!isSelfLink && !targetPost.isLinkable) {
     const warningMsg = `Internal link "[[${inner.trim()}]]" matched "${targetPost.basename}" in ${DEFAULT_BLOG_POSTS_DIR_NAME}, but it is not published yet; flattened to plain text.`;
-    if (!seenWarnings.has(warningMsg)) {
-      seenWarnings.add(warningMsg);
-      warnings.push(warningMsg);
-    }
+    pushUniqueWarning(warnings, seenWarnings, warningMsg);
     return fallbackText;
   }
 
   let href = targetPost.relativeUrl;
   if (headingPart !== "") {
-    const headingSlug = slugify(headingPart);
-    if (headingSlug !== "") {
-      href = `${href}#${headingSlug}`;
+    const anchorFragment = formatAnchorFragment(headingPart);
+    if (anchorFragment !== "") {
+      href = `${href}#${anchorFragment}`;
     }
   }
 
@@ -841,9 +1105,10 @@ function transformMarkdownBody(body, slug, noteDir, vaultRoot, options = {}) {
   };
 
   const transformedSegments = [];
+  const definedBlockIds = new Set();
   for (const segment of segments) {
     if (segment.type === "code") {
-      transformedSegments.push(segment.content);
+      transformedSegments.push({ type: "code", content: segment.content });
       continue;
     }
 
@@ -851,6 +1116,9 @@ function transformMarkdownBody(body, slug, noteDir, vaultRoot, options = {}) {
 
     // Strip Obsidian comments %%...%% outside code fences.
     text = text.replace(/%%[\s\S]*?%%/g, "");
+
+    // Convert Obsidian block IDs (^anchor-id) to inline HTML anchor spans.
+    text = transformBlockIds(text, definedBlockIds, warnings, seenWarnings);
 
     // Rewrite Obsidian image embeds ![[target]] or ![[target|alt]].
     text = text.replace(/!\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]*))?\]\]/g, (full, target, meta) => {
@@ -888,10 +1156,14 @@ function transformMarkdownBody(body, slug, noteDir, vaultRoot, options = {}) {
       return resolveWikilink(inner, postIndex, currentNotePath, warnings, seenWarnings);
     });
 
-    transformedSegments.push(text);
+    transformedSegments.push({ type: "text", content: text });
   }
 
-  const joined = transformedSegments.join("\n").replace(/^\n+/, "").trimEnd() + "\n";
+  validateSamePageAnchors(transformedSegments, definedBlockIds, warnings, seenWarnings);
+
+  const joined =
+    transformedSegments.map((segment) => segment.content).join("\n").replace(/^\n+/, "").trimEnd() +
+    "\n";
   return {
     markdown: joined,
     images: Array.from(imageMap.values())

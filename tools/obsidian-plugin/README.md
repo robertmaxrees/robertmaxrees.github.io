@@ -43,6 +43,12 @@ Useful flags:
 - `--slug <custom-slug>`
 - `--json`
 
+## Internal Anchors & Links
+
+- **Heading links**: Use `[[#Section Heading|label]]` to link to any `h1` through `h6` heading on the same page (or `[[Other Post#Section Heading|label]]` for another published post). Heading slugs match Eleventy's built-in slugifier (including `&`, `+`, and duplicate headings).
+- **Block IDs (non-heading anchors)**: Append `^my-anchor` to the end of a paragraph, list item, or blockquote (or place `^my-anchor` on its own line) and link to it with `[[#^my-anchor|label]]`. During publish, the trailing `^my-anchor` is stripped and replaced with an inline `<span id="my-anchor" class="block-anchor"></span>` at the start of the block.
+- **Validation**: Dry-run and publish emit a warning if any same-page `#anchor` link does not match a heading, block ID, or raw HTML `id` in the post.
+
 ## Troubleshooting
 
 - **Node not found when Obsidian runs the plugin**: Run `where node` in `cmd.exe` and paste the full path (for example `C:\Program Files\nodejs\node.exe`) into **Settings -> Eleventy Publisher -> Node.js executable**.
