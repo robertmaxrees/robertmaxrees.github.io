@@ -6,7 +6,7 @@ tags:
   - general
   - life
   - grief
-  - mental health
+  - mental-health
   - parenting
 layout: layouts/post.njk
 ---
