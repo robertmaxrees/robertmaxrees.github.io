@@ -12,6 +12,7 @@
   "items": [{
       "id": "https://www.robertmaxrees.com/posts/some-retrospective-and-a-new-year/",
       "url": "https://www.robertmaxrees.com/posts/some-retrospective-and-a-new-year/",
+      "kind": "post",
       "title": "Some Retrospective and A New Year",
       "summary": "What are you leaving behind in 2026?  What are you hopeful for in 2027?",
       "tags": ["general","life","grief","mental health","parenting"],
@@ -20,6 +21,7 @@
     },{
       "id": "https://www.robertmaxrees.com/posts/the-hardware-i-use-daily/",
       "url": "https://www.robertmaxrees.com/posts/the-hardware-i-use-daily/",
+      "kind": "post",
       "title": "The Hardware I Use Daily",
       "summary": "Wherein there's disclosure about my gear",
       "tags": ["general","technology"],
@@ -28,6 +30,7 @@
     },{
       "id": "https://www.robertmaxrees.com/posts/end-of-year-taking-stock/",
       "url": "https://www.robertmaxrees.com/posts/end-of-year-taking-stock/",
+      "kind": "post",
       "title": "End Of Year Taking Stock",
       "summary": "Wherein we take stock and think about the year.",
       "tags": ["general","life","mental health"],
@@ -36,6 +39,7 @@
     },{
       "id": "https://www.robertmaxrees.com/posts/obsidian-publish-test/",
       "url": "https://www.robertmaxrees.com/posts/obsidian-publish-test/",
+      "kind": "post",
       "title": "Obsidian Publish Test",
       "summary": "Wherein We Publish Things Using Obsidian",
       "tags": ["general","technology"],
@@ -44,6 +48,7 @@
     },{
       "id": "https://www.robertmaxrees.com/posts/february2025Retrospective/",
       "url": "https://www.robertmaxrees.com/posts/february2025Retrospective/",
+      "kind": "post",
       "title": "February 2025 Retrospective",
       "summary": "Reflecting on the now - and recent now.  And maybe the not so recent now.",
       "tags": ["general","life","work","music","parenting","mental health","grief"],
@@ -52,6 +57,7 @@
     },{
       "id": "https://www.robertmaxrees.com/posts/yearinwhiskey2024/",
       "url": "https://www.robertmaxrees.com/posts/yearinwhiskey2024/",
+      "kind": "post",
       "title": "Year in Whiskey 2024",
       "summary": "A non-exhaustive list of things I drank this year that made me think",
       "tags": ["whiskey","somme life","lists"],
@@ -60,6 +66,7 @@
     },{
       "id": "https://www.robertmaxrees.com/posts/ongrief/",
       "url": "https://www.robertmaxrees.com/posts/ongrief/",
+      "kind": "post",
       "title": "On Grief",
       "summary": "Just a collection of thoughts on grief",
       "tags": ["life","grief"],
@@ -68,6 +75,7 @@
     },{
       "id": "https://www.robertmaxrees.com/posts/onhumanleadership/",
       "url": "https://www.robertmaxrees.com/posts/onhumanleadership/",
+      "kind": "post",
       "title": "On Human Leadership",
       "summary": "Your People Is Your Job",
       "tags": ["leadership","work"],
@@ -76,6 +84,7 @@
     },{
       "id": "https://www.robertmaxrees.com/posts/firstpost/",
       "url": "https://www.robertmaxrees.com/posts/firstpost/",
+      "kind": "post",
       "title": "A site rebuild",
       "summary": "Wherein I give up and finally use a new static site generator",
       "tags": ["general"],
