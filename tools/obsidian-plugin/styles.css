@@ -91,6 +91,33 @@
 }
 
 /* Quick Post Modal (Mobile & Desktop) */
+.eleventy-quick-post-modal {
+  display: flex;
+  flex-direction: column;
+  max-height: var(--eleventy-qp-max-height, 90dvh);
+  overflow: hidden;
+}
+
+.eleventy-quick-post-modal .modal-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  scroll-padding-top: 24px;
+  scroll-padding-bottom: 48px;
+}
+
+.eleventy-quick-post-modal.is-mobile-kb-open .modal-content {
+  padding-bottom: var(--eleventy-qp-kb-padding, 40vh);
+}
+
+.modal-container.eleventy-qp-kb-container {
+  align-items: flex-start;
+  padding-top: max(12px, env(safe-area-inset-top, 12px));
+  padding-bottom: 12px;
+}
+
 .eleventy-qp-field {
   margin-bottom: 10px;
 }
@@ -172,6 +199,16 @@
 }
 
 @media (max-width: 600px) {
+  .eleventy-quick-post-modal {
+    max-height: var(--eleventy-qp-max-height, calc(100dvh - 24px));
+  }
+
+  .eleventy-quick-post-modal .modal-content input,
+  .eleventy-quick-post-modal .modal-content textarea {
+    scroll-margin-top: 24px;
+    scroll-margin-bottom: 48px;
+  }
+
   .eleventy-publisher-input-wide {
     width: 100%;
   }

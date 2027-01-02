@@ -36,6 +36,16 @@ Because `manifest.json` now sets `"isDesktopOnly": false` and lazy-loads Node mo
    - Repo-local audio/video clips warn above **10 MB** and are blocked above **20 MB** until Cloudflare R2 is configured.
 3. Click **Publish Quick Post**. The plugin commits the note (`notes/<slug>.md`) and optional media (`media/notes/<slug>/<file>`) to `master` in one atomic commit, triggering GitHub Actions deploy. It also saves a local copy inside your configured **Quick Posts vault folder**.
 
+### One-Tap Shortcut (URI)
+
+The plugin registers the `obsidian://eleventy-quick-post` protocol handler so you can launch the Quick Post modal directly from a home screen shortcut (for example via **Shortcut Maker**, **HTTP Shortcuts**, **Tasker**, or **MacroDroid** on Android):
+
+- Basic: `obsidian://eleventy-quick-post`
+- Targeting a specific vault: `obsidian://eleventy-quick-post?vault=<YourVaultName>`
+- Optional pre-fill params: `title`, `body` (or `text`), and `tags` (URL-encoded)
+
+On Android, create a **Link / Website / Intent** shortcut pointing to that URI and pin it to your home screen.
+
 ## Full-Post Usage (Desktop Only)
 
 1. Open the Markdown post you want to preview or publish.

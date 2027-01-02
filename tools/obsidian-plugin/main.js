@@ -688,18 +688,22 @@ class QuickPostModal extends Modal {
   /**
    * @param {import("obsidian").App} app
    * @param {EleventyPublisherPlugin} plugin
+   * @param {{ body?: string, title?: string, tagsText?: string }} [initialValues]
    */
-  constructor(app, plugin) {
+  constructor(app, plugin, initialValues = {}) {
     super(app);
     this.plugin = plugin;
     this.isRunning = false;
     this.selectedFile = null;
     this.selectedMediaType = null;
     this.previewObjectUrl = null;
+    this.activeFieldEl = null;
+    this.scrollTimers = [];
+    this.kbCleanup = null;
     this.formState = {
-      body: "",
-      title: "",
-      tagsText: "",
+      body: typeof initialValues.body === "string" ? initialValues.body : "",
+      title: typeof initialValues.title === "string" ? initialValues.title : "",
+      tagsText: typeof initialValues.tagsText === "string" ? initialValues.tagsText : "",
       altText: "",
       compressImage: true,
       saveToVault: Boolean(plugin.settings.saveQuickPostToVault)
@@ -729,6 +733,7 @@ class QuickPostModal extends Modal {
         placeholder: "What are you working on, listening to, or pouring right now?"
       }
     });
+    this.bodyInput.value = this.formState.body;
     this.bodyInput.addEventListener("input", () => {
       this.formState.body = this.bodyInput.value;
     });
@@ -738,9 +743,12 @@ class QuickPostModal extends Modal {
       .setDesc("Leave blank to use the timestamp as the heading.")
       .addText((text) => {
         text.inputEl.addClass("eleventy-publisher-input-wide");
-        text.setPlaceholder("Optional title").onChange((val) => {
-          this.formState.title = val;
-        });
+        text
+          .setPlaceholder("Optional title")
+          .setValue(this.formState.title)
+          .onChange((val) => {
+            this.formState.title = val;
+          });
       });
 
     new Setting(formEl)
@@ -748,9 +756,12 @@ class QuickPostModal extends Modal {
       .setDesc("Comma-separated tags (e.g. whiskey, music, dev).")
       .addText((text) => {
         text.inputEl.addClass("eleventy-publisher-input-wide");
-        text.setPlaceholder("general").onChange((val) => {
-          this.formState.tagsText = val;
-        });
+        text
+          .setPlaceholder("general")
+          .setValue(this.formState.tagsText)
+          .onChange((val) => {
+            this.formState.tagsText = val;
+          });
       });
 
     const mediaWrap = formEl.createDiv({ cls: "eleventy-qp-media-box" });
@@ -829,11 +840,170 @@ class QuickPostModal extends Modal {
     this.logEl = this.outputWrapEl.createEl("pre", { cls: "eleventy-publisher-log" });
     this.linksEl = this.outputWrapEl.createDiv({ cls: "eleventy-publisher-links" });
 
+    this.setupMobileKeyboardHandling();
+
     window.setTimeout(() => {
       if (this.bodyInput) {
         this.bodyInput.focus();
       }
     }, 50);
+  }
+
+  setupMobileKeyboardHandling() {
+    const isMobileViewport = () =>
+      document.body.classList.contains("is-mobile") ||
+      (typeof window.matchMedia === "function" &&
+        window.matchMedia("(max-width: 600px)").matches);
+
+    const isEditableTarget = (el) => {
+      if (!el || !(el instanceof HTMLElement)) {
+        return false;
+      }
+      const tag = el.tagName;
+      if (tag === "TEXTAREA" || tag === "SELECT") {
+        return true;
+      }
+      if (tag === "INPUT") {
+        const type = (el.getAttribute("type") || "text").toLowerCase();
+        return !["file", "checkbox", "radio", "button", "submit", "reset"].includes(type);
+      }
+      return false;
+    };
+
+    const clearScrollTimers = () => {
+      while (this.scrollTimers.length > 0) {
+        window.clearTimeout(this.scrollTimers.pop());
+      }
+    };
+
+    const scrollTargetIntoView = (target) => {
+      if (!target || !this.contentEl.contains(target)) {
+        return;
+      }
+      const scrollEl =
+        target.closest(".setting-item") || target.closest(".eleventy-qp-field") || target;
+      try {
+        scrollEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      } catch {
+        scrollEl.scrollIntoView();
+      }
+    };
+
+    const scheduleScroll = (target) => {
+      clearScrollTimers();
+      for (const delay of [80, 260, 450]) {
+        const id = window.setTimeout(() => {
+          if (this.activeFieldEl === target) {
+            scrollTargetIntoView(target);
+          }
+        }, delay);
+        this.scrollTimers.push(id);
+      }
+    };
+
+    const updateViewportMetrics = () => {
+      if (!this.modalEl || !this.containerEl) {
+        return;
+      }
+      if (!isMobileViewport()) {
+        this.modalEl.removeClass("is-mobile-kb-open");
+        this.containerEl.removeClass("eleventy-qp-kb-container");
+        this.modalEl.style.removeProperty("--eleventy-qp-max-height");
+        this.modalEl.style.removeProperty("--eleventy-qp-kb-padding");
+        return;
+      }
+
+      const vv = window.visualViewport;
+      const hasFocusedInput = Boolean(
+        this.activeFieldEl && this.contentEl.contains(this.activeFieldEl)
+      );
+
+      let vvShrunk = false;
+      if (vv) {
+        const diff = window.innerHeight - vv.height;
+        vvShrunk = diff > 80;
+        if (vvShrunk || hasFocusedInput) {
+          const maxH = Math.max(200, Math.floor(vv.height - 24));
+          this.modalEl.style.setProperty("--eleventy-qp-max-height", `${maxH}px`);
+        } else {
+          this.modalEl.style.removeProperty("--eleventy-qp-max-height");
+        }
+      }
+
+      if (hasFocusedInput || vvShrunk) {
+        this.modalEl.addClass("is-mobile-kb-open");
+        this.containerEl.addClass("eleventy-qp-kb-container");
+        // When visualViewport already shrinks above the keyboard, only a small buffer is needed.
+        // Otherwise, reserve extra scroll slack so lower fields can still be scrolled into view.
+        this.modalEl.style.setProperty(
+          "--eleventy-qp-kb-padding",
+          vvShrunk ? "24px" : "40vh"
+        );
+      } else {
+        this.modalEl.removeClass("is-mobile-kb-open");
+        this.containerEl.removeClass("eleventy-qp-kb-container");
+        this.modalEl.style.removeProperty("--eleventy-qp-kb-padding");
+      }
+    };
+
+    const onFocusIn = (evt) => {
+      if (!isEditableTarget(evt.target)) {
+        return;
+      }
+      this.activeFieldEl = evt.target;
+      updateViewportMetrics();
+      if (isMobileViewport()) {
+        scheduleScroll(evt.target);
+      }
+    };
+
+    const onFocusOut = () => {
+      window.setTimeout(() => {
+        const focused = document.activeElement;
+        if (!focused || !this.contentEl.contains(focused) || !isEditableTarget(focused)) {
+          this.activeFieldEl = null;
+          clearScrollTimers();
+          updateViewportMetrics();
+        }
+      }, 120);
+    };
+
+    const onViewportChange = () => {
+      updateViewportMetrics();
+      if (isMobileViewport() && this.activeFieldEl) {
+        scrollTargetIntoView(this.activeFieldEl);
+      }
+    };
+
+    this.contentEl.addEventListener("focusin", onFocusIn);
+    this.contentEl.addEventListener("focusout", onFocusOut);
+    window.addEventListener("resize", onViewportChange);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", onViewportChange);
+      window.visualViewport.addEventListener("scroll", onViewportChange);
+    }
+
+    updateViewportMetrics();
+
+    this.kbCleanup = () => {
+      clearScrollTimers();
+      this.activeFieldEl = null;
+      this.contentEl.removeEventListener("focusin", onFocusIn);
+      this.contentEl.removeEventListener("focusout", onFocusOut);
+      window.removeEventListener("resize", onViewportChange);
+      if (window.visualViewport) {
+        window.visualViewport.removeEventListener("resize", onViewportChange);
+        window.visualViewport.removeEventListener("scroll", onViewportChange);
+      }
+      if (this.modalEl) {
+        this.modalEl.removeClass("is-mobile-kb-open");
+        this.modalEl.style.removeProperty("--eleventy-qp-max-height");
+        this.modalEl.style.removeProperty("--eleventy-qp-kb-padding");
+      }
+      if (this.containerEl) {
+        this.containerEl.removeClass("eleventy-qp-kb-container");
+      }
+    };
   }
 
   handleFileSelection() {
@@ -1076,6 +1246,10 @@ class QuickPostModal extends Modal {
   }
 
   onClose() {
+    if (typeof this.kbCleanup === "function") {
+      this.kbCleanup();
+      this.kbCleanup = null;
+    }
     this.revokePreviewUrl();
     this.contentEl.empty();
   }
@@ -1703,15 +1877,29 @@ class EleventyPublisherPlugin extends Plugin {
 
     // Cross-platform Quick Post (Android & Desktop)
     this.addRibbonIcon("zap", "New Quick Post to robertmaxrees.com", () => {
-      new QuickPostModal(this.app, this).open();
+      this.openQuickPostModal();
     });
 
     this.addCommand({
       id: "open-eleventy-quick-post-modal",
       name: "New Quick Post to robertmaxrees.com",
       callback: () => {
-        new QuickPostModal(this.app, this).open();
+        this.openQuickPostModal();
       }
+    });
+
+    this.registerObsidianProtocolHandler("eleventy-quick-post", (params) => {
+      const initialValues = {
+        title: typeof params.title === "string" ? params.title : "",
+        body:
+          typeof params.body === "string"
+            ? params.body
+            : typeof params.text === "string"
+              ? params.text
+              : "",
+        tagsText: typeof params.tags === "string" ? params.tags : ""
+      };
+      this.openQuickPostModal(initialValues);
     });
 
     // Desktop-only full-post git/Eleventy publisher
@@ -1737,6 +1925,10 @@ class EleventyPublisherPlugin extends Plugin {
     }
 
     this.addSettingTab(new EleventyPublisherSettingTab(this.app, this));
+  }
+
+  openQuickPostModal(initialValues = {}) {
+    new QuickPostModal(this.app, this, initialValues).open();
   }
 
   openPublishModal() {
