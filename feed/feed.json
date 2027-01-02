@@ -10,6 +10,15 @@
     "url": "https://www.robertmaxrees.com/about/"
   },
   "items": [{
+      "id": "https://www.robertmaxrees.com/notes/2027-01-02-061204-quick-post-test/",
+      "url": "https://www.robertmaxrees.com/notes/2027-01-02-061204-quick-post-test/",
+      "kind": "note",
+      "title": "Quick post test.",
+      "summary": "",
+      "tags": ["general","technology"],
+      "content_html": "<p>Testing my new Obsidian Quick Post Functionality.</p>\n",
+      "date_published": "2027-01-02T06:12:04Z"
+    },{
       "id": "https://www.robertmaxrees.com/posts/some-retrospective-and-a-new-year/",
       "url": "https://www.robertmaxrees.com/posts/some-retrospective-and-a-new-year/",
       "kind": "post",
