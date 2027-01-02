@@ -7,6 +7,10 @@ on:
       - completed
   workflow_dispatch:
 
+concurrency:
+  group: purge-cloudflare-cache
+  cancel-in-progress: true
+
 jobs:
   purge:
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
@@ -15,6 +19,7 @@ jobs:
       actions: read
     steps:
       - name: Wait for GitHub Pages deployment
+        id: wait_pages
         if: ${{ github.event_name == 'workflow_run' }}
         env:
           GH_TOKEN: ${{ github.token }}
@@ -37,6 +42,11 @@ jobs:
                   echo "GitHub Pages deployment completed successfully."
                   exit 0
                 fi
+                if [ "$conclusion" = "cancelled" ]; then
+                  echo "GitHub Pages deployment was superseded (cancelled); skipping cache purge for this run."
+                  echo "skip=true" >> "$GITHUB_OUTPUT"
+                  exit 0
+                fi
                 echo "::error::GitHub Pages deployment finished with conclusion=${conclusion}."
                 exit 1
               fi
@@ -46,6 +56,7 @@ jobs:
           echo "::warning::Timed out waiting for pages-build-deployment; proceeding with Cloudflare purge anyway."
 
       - name: Verify Cloudflare secrets
+        if: ${{ steps.wait_pages.outputs.skip != 'true' }}
         env:
           CF_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
           CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -56,6 +67,7 @@ jobs:
           fi
 
       - name: Purge Cloudflare cache
+        if: ${{ steps.wait_pages.outputs.skip != 'true' }}
         env:
           CF_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
           CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
