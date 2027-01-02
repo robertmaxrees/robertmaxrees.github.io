@@ -1,26 +1,19 @@
 ---
 pagination:
-  data: collections
+  data: collections.tagPages
   size: 1
-  alias: tag
-  filter:
-    - all
-    - post
-    - posts
-    - notes
-    - feedItems
-    - tagList
+  alias: tagPage
   addAllPagesToCollections: true
 layout: layouts/base.njk
 templateClass: tmpl-tagged
 eleventyComputed:
-  title: Tagged “{{ tag }}”
-permalink: /tags/{{ tag | slugify }}/
+  title: Tagged “{{ tagPage.name }}”
+permalink: /tags/{{ tagPage.slug }}/
 ---
-{%- set postslist = collections[ tag ] -%}
+{%- set postslist = tagPage.items -%}
 <header class="page-header">
-  <h1>Tagged &ldquo;{{ tag }}&rdquo;</h1>
-  <p class="page-subtitle">{{ postslist.length }} {% if postslist.length == 1 %}post{% else %}posts{% endif %} &middot; <a href="{{ '/tags/' | url }}">all tags</a></p>
+  <h1>Tagged &ldquo;{{ tagPage.name }}&rdquo;</h1>
+  <p class="page-subtitle">{{ postslist.length }} {% if postslist.length == 1 %}entry{% else %}entries{% endif %} &middot; <a href="{{ '/tags/' | url }}">all tags</a></p>
 </header>
 
 {% include "postslist.njk" %}

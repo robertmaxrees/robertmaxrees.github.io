@@ -56,11 +56,79 @@ export default function (eleventyConfig) {
 
   function filterTagList(tags) {
     return (tags || []).filter(function (tag) {
-      return ["all", "nav", "post", "posts", "notes", "feedItems"].indexOf(tag) === -1;
+      return ["all", "nav", "post", "posts", "notes", "feedItems", "tagPages"].indexOf(tag) === -1;
     });
   }
 
   eleventyConfig.addFilter("filterTagList", filterTagList);
+
+  function buildTagPages(collection) {
+    const slugify = eleventyConfig.getFilter("slugify");
+    const groups = new Map();
+
+    collection.getAll().forEach(function (item) {
+      const tags = filterTagList(item.data.tags);
+      tags.forEach(function (rawTag) {
+        const tagName = String(rawTag || "").trim();
+        if (!tagName) {
+          return;
+        }
+        const slug = slugify(tagName);
+        if (!slug) {
+          return;
+        }
+
+        let entry = groups.get(slug);
+        if (!entry) {
+          entry = {
+            slug: slug,
+            name: tagName,
+            items: [],
+            seen: new Set()
+          };
+          groups.set(slug, entry);
+        } else {
+          const currentHasSpace = entry.name.indexOf(" ") !== -1;
+          const candidateHasSpace = tagName.indexOf(" ") !== -1;
+          if (candidateHasSpace && !currentHasSpace) {
+            entry.name = tagName;
+          } else if (
+            candidateHasSpace === currentHasSpace &&
+            tagName === tagName.toLowerCase() &&
+            entry.name !== entry.name.toLowerCase()
+          ) {
+            entry.name = tagName;
+          }
+        }
+
+        const itemKey = item.inputPath || item.url;
+        if (!entry.seen.has(itemKey)) {
+          entry.seen.add(itemKey);
+          entry.items.push(item);
+        }
+      });
+    });
+
+    return [...groups.values()]
+      .map(function (entry) {
+        entry.items.sort(function (a, b) {
+          return a.date - b.date;
+        });
+        return {
+          slug: entry.slug,
+          name: entry.name,
+          items: entry.items
+        };
+      })
+      .sort(function (a, b) {
+        return a.name.localeCompare(b.name);
+      });
+  }
+
+  // Group user-facing tags by slug so variants like "mental health" and "mental-health" never collide.
+  eleventyConfig.addCollection("tagPages", function (collection) {
+    return buildTagPages(collection);
+  });
 
   // Combined posts and notes sorted chronologically ascending.
   eleventyConfig.addCollection("feedItems", function (collection) {
@@ -71,17 +139,10 @@ export default function (eleventyConfig) {
     });
   });
 
-  // Create a sorted array of all user-facing tags across collections.
+  // Create a sorted array of deduplicated user-facing tag names across collections.
   eleventyConfig.addCollection("tagList", function (collection) {
-    const tagSet = new Set();
-    collection.getAll().forEach(function (item) {
-      (item.data.tags || []).forEach(function (tag) {
-        tagSet.add(tag);
-      });
-    });
-
-    return filterTagList([...tagSet]).sort(function (a, b) {
-      return a.localeCompare(b);
+    return buildTagPages(collection).map(function (entry) {
+      return entry.name;
     });
   });
 

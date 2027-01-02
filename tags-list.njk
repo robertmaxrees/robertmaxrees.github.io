@@ -6,13 +6,11 @@ templateClass: tmpl-tagspage
 ---
 <header class="page-header">
   <h1>Tags</h1>
-  <p class="page-subtitle">{{ collections.tagList.length }} topics across {{ collections.feedItems.length }} posts &amp; notes</p>
+  <p class="page-subtitle">{{ collections.tagPages.length }} topics across {{ collections.feedItems.length }} posts &amp; notes</p>
 </header>
 
 <div class="tag-cloud">
-  {%- for tag in collections.tagList %}
-    {%- set tagUrl %}/tags/{{ tag | slugify }}/{% endset %}
-    {%- set tagCount = collections[tag].length %}
-    <a class="tag tag--lg" href="{{ tagUrl | url }}">{{ tag }} <span class="tag-count">{{ tagCount }}</span></a>
+  {%- for tagPage in collections.tagPages %}
+    <a class="tag tag--lg" href="{{ ('/tags/' + tagPage.slug + '/') | url }}">{{ tagPage.name }} <span class="tag-count">{{ tagPage.items.length }}</span></a>
   {%- endfor %}
 </div>
