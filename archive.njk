@@ -4,10 +4,23 @@ title: Posts
 permalink: /posts/
 templateClass: tmpl-post-archive
 ---
+{%- set notesList = collections.notes or [] -%}
+{%- set postsCount = collections.posts.length -%}
+{%- set notesCount = notesList.length -%}
+{%- set totalCount = collections.feedItems.length -%}
 <header class="page-header">
   <h1>Posts</h1>
-  <p class="page-subtitle">{{ collections.posts.length }} published posts &middot; browse by <a href="{{ '/tags/' | url }}">all tags</a></p>
+  <p class="page-subtitle">{{ postsCount }} published {% if postsCount == 1 %}post{% else %}posts{% endif %} &middot; {{ notesCount }} {% if notesCount == 1 %}note{% else %}notes{% endif %} &middot; browse by <a href="{{ '/tags/' | url }}">all tags</a></p>
 </header>
 
-{% set postslist = collections.posts %}
+<div class="archive-filter-bar" role="group" aria-label="Filter entries">
+  <button type="button" class="filter-pill is-active" data-archive-filter="all" aria-pressed="true">All <span class="tag-count">{{ totalCount }}</span></button>
+  <button type="button" class="filter-pill" data-archive-filter="post" aria-pressed="false">Posts <span class="tag-count">{{ postsCount }}</span></button>
+  <button type="button" class="filter-pill" data-archive-filter="note" aria-pressed="false">Notes <span class="tag-count">{{ notesCount }}</span></button>
+</div>
+
+{% set postslist = collections.feedItems %}
 {% include "postslist.njk" %}
+
+<p class="archive-filter-empty" data-archive-empty hidden>No entries match this filter yet.</p>
+<script defer src="{{ '/js/archive-filter.js' | url }}"></script>

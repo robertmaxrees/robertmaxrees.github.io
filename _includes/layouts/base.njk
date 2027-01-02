@@ -13,16 +13,36 @@
     <link rel="icon" type="image/png" sizes="16x16" href="{{ '/img/favicon/favicon-16x16.png' | url }}">
     <link rel="apple-touch-icon" sizes="180x180" href="{{ '/img/favicon/apple-touch-icon.png' | url }}">
 
+    {%- set ogImageUrl = "" -%}
+    {%- if media and media.length > 0 -%}
+      {%- for m in media -%}
+        {%- if ogImageUrl == "" and m.type == "image" and m.src -%}
+          {%- if m.src.startsWith("http://") or m.src.startsWith("https://") -%}
+            {%- set ogImageUrl = m.src -%}
+          {%- elseif m.src.startsWith("/") -%}
+            {%- set ogImageUrl = metadata.url + m.src.slice(1) -%}
+          {%- else -%}
+            {%- set ogImageUrl = metadata.url + m.src -%}
+          {%- endif -%}
+        {%- endif -%}
+      {%- endfor -%}
+    {%- endif -%}
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="{{ metadata.title }}">
     <meta property="og:url" content="{{ metadata.url + page.url.slice(1) }}">
     <meta property="og:title" content="{{ title or metadata.title }}">
     <meta property="og:description" content="{{ description or metadata.description }}">
+    {%- if ogImageUrl %}
+    <meta property="og:image" content="{{ ogImageUrl }}">
+    {%- endif %}
 
-    <meta name="twitter:card" content="summary">
+    <meta name="twitter:card" content="{% if ogImageUrl %}summary_large_image{% else %}summary{% endif %}">
     <meta name="twitter:url" content="{{ metadata.url + page.url.slice(1) }}">
     <meta name="twitter:title" content="{{ title or metadata.title }}">
     <meta name="twitter:description" content="{{ description or metadata.description }}">
+    {%- if ogImageUrl %}
+    <meta name="twitter:image" content="{{ ogImageUrl }}">
+    {%- endif %}
   </head>
   <body>
     <!-- Google tag (gtag.js) -->
@@ -49,7 +69,8 @@
             {%- for entry in metadata.nav -%}
               {%- set isExactActive = (entry.url == page.url) -%}
               {%- set isPostsSection = (entry.url == "/posts/" and page.url and page.url.startsWith("/posts/")) -%}
-              {%- set isActive = isExactActive or isPostsSection -%}
+              {%- set isNotesSection = (entry.url == "/notes/" and page.url and page.url.startsWith("/notes/")) -%}
+              {%- set isActive = isExactActive or isPostsSection or isNotesSection -%}
               <a class="nav-link{% if isActive %} is-active{% endif %}" href="{{ entry.url | url }}"{% if isActive %} aria-current="page"{% endif %}>{{ entry.title }}</a>
             {%- endfor -%}
           </nav>

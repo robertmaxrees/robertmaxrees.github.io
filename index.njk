@@ -10,4 +10,43 @@ layout: layouts/home.njk
 {% include "postslist.njk" %}
 <p class="archive-link">More posts can be found in <a href="{{ '/posts/' | url }}">the archive &rarr;</a></p>
 
+{%- if collections.notes and collections.notes.length > 0 %}
+<section class="notes-preview-section" aria-label="Recent notes">
+  <div class="section-header">
+    <h2>Recent Notes</h2>
+    <a class="section-link" href="{{ '/notes/' | url }}">View all &rarr;</a>
+  </div>
+  <ol class="notes-preview-list">
+    {%- for note in collections.notes | head(-3) | reverse %}
+    <li class="note-card note-card--compact">
+      <div class="note-card-head">
+        {%- if note.data.title %}
+        <a class="note-card-title" href="{{ note.url | url }}">{{ note.data.title }}</a>
+        {%- endif %}
+        <a class="note-permalink" href="{{ note.url | url }}">
+          <time datetime="{{ note.date | htmlDateString }}">{{ note.date | readableDateTime }}</time>
+        </a>
+      </div>
+      {%- if note.templateContent and note.templateContent.trim() %}
+      <div class="note-card-body prose-body">
+        {{ note.templateContent | safe }}
+      </div>
+      {%- endif %}
+      {%- set mediaItems = note.data.media %}
+      {%- include "note-media.njk" %}
+      {%- set noteTags = note.data.tags | filterTagList %}
+      {%- if noteTags.length > 0 %}
+      <div class="note-card-footer post-tags">
+        {%- for tag in noteTags -%}
+          {%- set tagUrl %}/tags/{{ tag | slugify }}/{% endset -%}
+          <a class="tag" href="{{ tagUrl | url }}">{{ tag }}</a>
+        {%- endfor -%}
+      </div>
+      {%- endif %}
+    </li>
+    {%- endfor %}
+  </ol>
+</section>
+{%- endif %}
+
 {% include "serverphone-card.njk" %}

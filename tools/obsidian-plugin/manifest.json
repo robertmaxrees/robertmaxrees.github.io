@@ -1,10 +1,10 @@
 {
   "id": "eleventy-publisher",
   "name": "Eleventy Publisher",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "minAppVersion": "1.4.0",
-  "description": "Validate frontmatter, copy attachments, preview on a git branch, and publish posts to robertmaxrees.com.",
+  "description": "Publish quick notes (mobile and desktop) via GitHub API, and preview/publish full posts on desktop to robertmaxrees.com.",
   "author": "Robert Max Rees II",
   "authorUrl": "https://www.robertmaxrees.com/",
-  "isDesktopOnly": true
+  "isDesktopOnly": false
 }

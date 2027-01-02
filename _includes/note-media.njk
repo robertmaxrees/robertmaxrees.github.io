@@ -1,0 +1,23 @@
+{%- if mediaItems and mediaItems.length > 0 %}
+<div class="note-media">
+  {%- for m in mediaItems %}
+    {%- if m.type == "image" %}
+    <figure class="note-media-item note-media-item--image">
+      <img src="{{ m.src | url }}" alt="{{ m.alt or '' }}" loading="lazy" decoding="async">
+    </figure>
+    {%- elseif m.type == "video" %}
+    <figure class="note-media-item note-media-item--video">
+      <video controls playsinline preload="metadata">
+        <source src="{{ m.src | url }}"{% if m.mime %} type="{{ m.mime }}"{% endif %}>
+      </video>
+    </figure>
+    {%- elseif m.type == "audio" %}
+    <figure class="note-media-item note-media-item--audio">
+      <audio controls preload="metadata">
+        <source src="{{ m.src | url }}"{% if m.mime %} type="{{ m.mime }}"{% endif %}>
+      </audio>
+    </figure>
+    {%- endif %}
+  {%- endfor %}
+</div>
+{%- endif %}

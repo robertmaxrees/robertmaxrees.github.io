@@ -8,6 +8,7 @@ import pluginNavigation from "@11ty/eleventy-navigation";
 
 export default function (eleventyConfig) {
   eleventyConfig.addPassthroughCopy("img");
+  eleventyConfig.addPassthroughCopy("media");
   eleventyConfig.addPassthroughCopy("css");
   eleventyConfig.addPassthroughCopy("js");
   eleventyConfig.addPassthroughCopy("CNAME");
@@ -22,6 +23,14 @@ export default function (eleventyConfig) {
 
   eleventyConfig.addFilter("readableDate", function (dateObj) {
     return DateTime.fromJSDate(dateObj, { zone: "utc" }).toFormat("dd LLL yyyy");
+  });
+
+  eleventyConfig.addFilter("readableDateTime", function (dateObj) {
+    const dt = DateTime.fromJSDate(dateObj, { zone: "utc" });
+    if (dt.hour === 0 && dt.minute === 0 && dt.second === 0) {
+      return dt.toFormat("dd LLL yyyy");
+    }
+    return dt.toFormat("dd LLL yyyy, HH:mm 'UTC'");
   });
 
   // https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#valid-date-string
@@ -47,11 +56,20 @@ export default function (eleventyConfig) {
 
   function filterTagList(tags) {
     return (tags || []).filter(function (tag) {
-      return ["all", "nav", "post", "posts"].indexOf(tag) === -1;
+      return ["all", "nav", "post", "posts", "notes", "feedItems"].indexOf(tag) === -1;
     });
   }
 
   eleventyConfig.addFilter("filterTagList", filterTagList);
+
+  // Combined posts and notes sorted chronologically ascending.
+  eleventyConfig.addCollection("feedItems", function (collection) {
+    const posts = collection.getFilteredByTag("posts");
+    const notes = collection.getFilteredByTag("notes");
+    return [...posts, ...notes].sort(function (a, b) {
+      return a.date - b.date;
+    });
+  });
 
   // Create a sorted array of all user-facing tags across collections.
   eleventyConfig.addCollection("tagList", function (collection) {

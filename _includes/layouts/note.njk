@@ -1,0 +1,51 @@
+---
+layout: layouts/base.njk
+templateClass: tmpl-note
+---
+<article class="prose note-single">
+  <header class="post-header">
+    {%- if title %}
+    <h1>{{ title }}</h1>
+    {%- else %}
+    <h1 class="note-date-heading"><time datetime="{{ page.date | htmlDateString }}">{{ page.date | readableDateTime }}</time></h1>
+    {%- endif %}
+    <div class="post-meta">
+      <span class="note-badge">note</span>
+      <time class="post-date" datetime="{{ page.date | htmlDateString }}">{{ page.date | readableDateTime }}</time>
+      {%- for tag in tags | filterTagList -%}
+      {%- set tagUrl %}/tags/{{ tag | slugify }}/{% endset -%}
+      <a class="tag" href="{{ tagUrl | url }}">{{ tag }}</a>
+      {%- endfor -%}
+    </div>
+  </header>
+
+  {%- if content and content.trim() %}
+  <div class="prose-body">
+    {{ content | safe }}
+  </div>
+  {%- endif %}
+
+  {%- set mediaItems = media %}
+  {%- include "note-media.njk" %}
+
+  <p class="note-back-link"><a href="{{ '/notes/' | url }}">&larr; All notes</a></p>
+
+  {%- if collections.notes %}
+  {%- set nextNote = collections.notes | getNextCollectionItem(page) %}
+  {%- set previousNote = collections.notes | getPreviousCollectionItem(page) %}
+  {%- if nextNote or previousNote %}
+  <nav class="post-pager" aria-label="Note navigation">
+    <div class="post-pager-prev">
+      {%- if previousNote -%}
+      <a href="{{ previousNote.url | url }}">&larr; {{ previousNote.data.title or ("Note · " + (previousNote.date | readableDate)) }}</a>
+      {%- endif -%}
+    </div>
+    <div class="post-pager-next">
+      {%- if nextNote -%}
+      <a href="{{ nextNote.url | url }}">{{ nextNote.data.title or ("Note · " + (nextNote.date | readableDate)) }} &rarr;</a>
+      {%- endif -%}
+    </div>
+  </nav>
+  {%- endif %}
+  {%- endif %}
+</article>

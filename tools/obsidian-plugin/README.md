@@ -1,6 +1,6 @@
 # Eleventy Publisher (Obsidian Plugin + CLI)
 
-Publishes Markdown notes from an Obsidian vault into this Eleventy repository with frontmatter normalization, local attachment copying, Eleventy build verification, and separate `preview` and `publish` git flows.
+Publishes Quick Posts (mobile and desktop) directly to `/notes/` via the GitHub Git Data API, and publishes full Markdown posts from desktop into this Eleventy repository with frontmatter normalization, local attachment copying, Eleventy build verification, and separate `preview` and `publish` git flows.
 
 ## Install into Obsidian
 
@@ -13,10 +13,30 @@ tools\obsidian-plugin\install.cmd "C:\path\to\your\obsidian-vault"
 Then in Obsidian:
 1. Open **Settings -> Community plugins** and click **Reload plugins** (or restart Obsidian).
 2. Enable **Eleventy Publisher**.
-3. Open **Settings -> Eleventy Publisher** and set **Site repository path** to your local clone of this repository.
-4. Copy `tools\obsidian-plugin\blog-post-template.md` into your vault's Templates folder if you want a starter note template.
+3. For **Quick Posts (Mobile & Desktop)**, create a fine-grained GitHub Personal Access Token (PAT):
+   - Go to **GitHub -> Settings -> Developer settings -> Fine-grained tokens**.
+   - Select **Only select repositories** -> `robertmaxrees/robertmaxrees.github.io`.
+   - Under **Repository permissions**, set **Contents** to **Read and write**.
+   - Paste the token into **Settings -> Eleventy Publisher -> GitHub fine-grained PAT**.
+4. For **Full-Post Local Publishing (Desktop Only)**, set **Site repository path** to your local clone of this repository.
+5. Copy `tools\obsidian-plugin\blog-post-template.md` into your vault's Templates folder if you want a starter note template.
 
-## Usage in Obsidian
+## Android Setup
+
+Because `manifest.json` now sets `"isDesktopOnly": false` and lazy-loads Node modules only on desktop, the plugin runs cleanly on Obsidian Mobile (Android/iOS):
+1. Install or update the plugin on desktop using `install.cmd`.
+2. Sync `.obsidian/plugins/eleventy-publisher/` (`manifest.json`, `main.js`, `styles.css`) to your phone (or copy those 3 files once manually).
+3. On Android, enable **Eleventy Publisher** in **Settings -> Community plugins** and enter your fine-grained PAT in **Settings -> Eleventy Publisher**.
+
+## Quick Posts Usage (Mobile & Desktop)
+
+1. Tap the **zap** ribbon icon or run **Eleventy Publisher: New Quick Post to robertmaxrees.com** from the Command Palette.
+2. Enter your Markdown body, optional title, optional tags, and optionally attach a **photo, video, or audio** file.
+   - Photos (JPEG/PNG/WebP) are resized and compressed in-memory (default max `1600px`, quality `0.82`) before upload. GIF/SVG files are uploaded untouched.
+   - Repo-local audio/video clips warn above **10 MB** and are blocked above **20 MB** until Cloudflare R2 is configured.
+3. Click **Publish Quick Post**. The plugin commits the note (`notes/<slug>.md`) and optional media (`media/notes/<slug>/<file>`) to `master` in one atomic commit, triggering GitHub Actions deploy. It also saves a local copy inside your configured **Quick Posts vault folder**.
+
+## Full-Post Usage (Desktop Only)
 
 1. Open the Markdown post you want to preview or publish.
 2. Click the **upload-cloud** ribbon icon or open the Command Palette and run **Eleventy Publisher: Preview or publish current note to robertmaxrees.com**.

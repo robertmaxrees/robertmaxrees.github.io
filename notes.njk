@@ -1,0 +1,49 @@
+---
+layout: layouts/base.njk
+title: Notes
+permalink: /notes/
+templateClass: tmpl-notes
+---
+{%- set notesList = collections.notes or [] -%}
+<header class="page-header">
+  <h1>Notes</h1>
+  <p class="page-subtitle">{{ notesList.length }} {% if notesList.length == 1 %}quick note{% else %}quick notes{% endif %} &middot; also shown in <a href="{{ '/posts/?type=notes' | url }}">posts</a></p>
+</header>
+
+{%- if notesList.length == 0 %}
+<p class="notes-empty">No quick notes yet. Check back soon.</p>
+{%- else %}
+<ol class="notes-stream">
+  {%- for note in notesList | reverse %}
+  <li class="note-card">
+    <div class="note-card-head">
+      {%- if note.data.title %}
+      <a class="note-card-title" href="{{ note.url | url }}">{{ note.data.title }}</a>
+      {%- endif %}
+      <a class="note-permalink" href="{{ note.url | url }}">
+        <time datetime="{{ note.date | htmlDateString }}">{{ note.date | readableDateTime }}</time>
+      </a>
+    </div>
+
+    {%- if note.templateContent and note.templateContent.trim() %}
+    <div class="note-card-body prose-body">
+      {{ note.templateContent | safe }}
+    </div>
+    {%- endif %}
+
+    {%- set mediaItems = note.data.media %}
+    {%- include "note-media.njk" %}
+
+    {%- set noteTags = note.data.tags | filterTagList %}
+    {%- if noteTags.length > 0 %}
+    <div class="note-card-footer post-tags">
+      {%- for tag in noteTags -%}
+        {%- set tagUrl %}/tags/{{ tag | slugify }}/{% endset -%}
+        <a class="tag" href="{{ tagUrl | url }}">{{ tag }}</a>
+      {%- endfor -%}
+    </div>
+    {%- endif %}
+  </li>
+  {%- endfor %}
+</ol>
+{%- endif %}

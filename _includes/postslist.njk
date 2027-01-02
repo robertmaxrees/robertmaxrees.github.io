@@ -1,10 +1,14 @@
 {%- set isFeatured = (postslistVariant == "featured") -%}
 <ul class="posts-list{% if isFeatured %} posts-list--featured{% else %} posts-list--compact{% endif %}">
 {%- for post in postslist | reverse %}
+  {%- set postKind = post.data.kind or "post" -%}
   {%- if isFeatured %}
-  <li class="post-row post-row--featured">
+  <li class="post-row post-row--featured" data-post-kind="{{ postKind }}">
     <div class="post-row-head">
-      <a class="post-title" href="{{ post.url | url }}">{% if post.data.title %}{{ post.data.title }}{% else %}<code>{{ post.url }}</code>{% endif %}</a>
+      <div class="post-title-wrap">
+        <a class="post-title" href="{{ post.url | url }}">{% if post.data.title %}{{ post.data.title }}{% elseif postKind == "note" %}Note &middot; {{ post.date | readableDateTime }}{% else %}<code>{{ post.url }}</code>{% endif %}</a>
+        {%- if postKind == "note" %}<span class="note-badge">note</span>{%- endif -%}
+      </div>
       {%- if metadata.config.showDateList -%}
       <time class="post-row-date" datetime="{{ post.date | htmlDateString }}">{{ post.date | readableDate }}</time>
       {%- endif -%}
@@ -23,11 +27,14 @@
     {%- endif %}
   </li>
   {%- else %}
-  <li class="post-row post-row--compact">
+  <li class="post-row post-row--compact" data-post-kind="{{ postKind }}">
     {%- if metadata.config.showDateList -%}
     <time class="post-row-date" datetime="{{ post.date | htmlDateString }}">{{ post.date | htmlDateString }}</time>
     {%- endif -%}
-    <a class="post-title" href="{{ post.url | url }}">{% if post.data.title %}{{ post.data.title }}{% else %}<code>{{ post.url }}</code>{% endif %}</a>
+    <div class="post-title-wrap">
+      <a class="post-title" href="{{ post.url | url }}">{% if post.data.title %}{{ post.data.title }}{% elseif postKind == "note" %}Note &middot; {{ post.date | readableDateTime }}{% else %}<code>{{ post.url }}</code>{% endif %}</a>
+      {%- if postKind == "note" %}<span class="note-badge">note</span>{%- endif -%}
+    </div>
     {%- set postTags = post.data.tags | filterTagList %}
     <div class="post-tags">
       {%- for tag in postTags -%}

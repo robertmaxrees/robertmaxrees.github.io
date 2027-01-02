@@ -30,6 +30,10 @@
       "url": "/posts/"
     },
     {
+      "title": "notes",
+      "url": "/notes/"
+    },
+    {
       "title": "about",
       "url": "/about/"
     },

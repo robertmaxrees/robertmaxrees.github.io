@@ -89,3 +89,104 @@
   font-size: var(--font-ui-small);
   font-weight: 500;
 }
+
+/* Quick Post Modal (Mobile & Desktop) */
+.eleventy-qp-field {
+  margin-bottom: 10px;
+}
+
+.eleventy-qp-label {
+  display: block;
+  font-weight: 600;
+  font-size: var(--font-ui-small);
+  margin-bottom: 6px;
+}
+
+.eleventy-qp-textarea {
+  width: 100%;
+  min-height: 110px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--background-modifier-border);
+  background-color: var(--background-primary);
+  color: var(--text-normal);
+  font-family: var(--font-text);
+  font-size: var(--font-ui-small);
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.eleventy-qp-media-box {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--background-modifier-border);
+  background-color: var(--background-secondary);
+}
+
+.eleventy-qp-media-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.eleventy-qp-file-input {
+  max-width: 100%;
+  font-size: var(--font-ui-small);
+}
+
+.eleventy-qp-remove-btn.is-hidden,
+.eleventy-qp-media-preview.is-hidden,
+.eleventy-qp-image-options.is-hidden {
+  display: none;
+}
+
+.eleventy-qp-media-preview {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.eleventy-qp-thumb {
+  max-width: 100%;
+  max-height: 220px;
+  width: auto;
+  border-radius: 6px;
+  object-fit: contain;
+  align-self: flex-start;
+  border: 1px solid var(--background-modifier-border);
+}
+
+.eleventy-qp-file-meta {
+  font-family: var(--font-monospace);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.eleventy-qp-image-options {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--background-modifier-border);
+}
+
+@media (max-width: 600px) {
+  .eleventy-publisher-input-wide {
+    width: 100%;
+  }
+
+  .eleventy-publisher-form .setting-item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .eleventy-publisher-form .setting-item-control {
+    justify-content: flex-start;
+  }
+
+  .eleventy-publisher-actions button {
+    width: 100%;
+  }
+}

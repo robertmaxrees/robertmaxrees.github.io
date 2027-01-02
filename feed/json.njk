@@ -15,12 +15,13 @@ eleventyExcludeFromCollections: true
     "url": {{ metadata.author.url | dump | safe }}
   },
   "items": [
-    {%- for post in collections.posts | reverse %}
+    {%- for post in collections.feedItems | reverse %}
     {%- set absolutePostUrl %}{{ post.url | url | absoluteUrl(metadata.url) }}{% endset -%}
     {
       "id": {{ absolutePostUrl | dump | safe }},
       "url": {{ absolutePostUrl | dump | safe }},
-      "title": {{ (post.data.title or post.url) | dump | safe }},
+      "kind": {{ (post.data.kind or "post") | dump | safe }},
+      "title": {{ (post.data.title or ("Note - " + (post.date | readableDate))) | dump | safe }},
       "summary": {{ (post.data.description or "") | dump | safe }},
       "tags": {{ post.data.tags | filterTagList | dump | safe }},
       "content_html": {% if post.templateContent %}{{ post.templateContent | htmlToAbsoluteUrls(absolutePostUrl) | dump | safe }}{% else %}""{% endif %},
