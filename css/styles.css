@@ -79,6 +79,10 @@ a:hover {
   border: 0;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 .skip-link {
   position: absolute;
   left: -9999px;
