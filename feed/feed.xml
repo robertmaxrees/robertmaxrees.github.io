@@ -5,12 +5,21 @@
 	
 	<link href="https://www.robertmaxrees.com/feed/feed.xml" rel="self"/>
 	<link href="https://www.robertmaxrees.com/"/>
-	<updated>2027-01-02T06:12:04Z</updated>
+	<updated>2027-01-02T06:15:45Z</updated>
 	<id>https://www.robertmaxrees.com/</id>
 	<author>
 		<name>Robert Max Rees II WS CBS</name>
 		<email>robertmaxrees@gmail.com</email>
 	</author>
+	
+	<entry>
+		<title>Quick Post From Android Test</title>
+		<link href="https://www.robertmaxrees.com/notes/2027-01-02-061545-quick-post-from-android-test/"/>
+		<updated>2027-01-02T06:15:45Z</updated>
+		<id>https://www.robertmaxrees.com/notes/2027-01-02-061545-quick-post-from-android-test/</id>
+		<content type="html">&lt;p&gt;This is a quick post test from android!&lt;/p&gt;
+</content>
+	</entry>
 	
 	<entry>
 		<title>Quick post test.</title>
